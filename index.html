@@ -8045,6 +8045,13 @@
           li.innerHTML = '<a href="#" onclick="showUserManagement(); return false;" id="nav-admin-users" style="color: #e74c3c; font-weight:bold;">회원관리</a>';
           if (ul) ul.insertBefore(li, ul.firstChild); // 맨 앞에 추가
         }
+        if (isAdmin && !document.getElementById('nav-admin-menu')) {
+          const ul2 = document.querySelector('#global_bar .right');
+          const adm = document.getElementById('nav-admin-users');
+          const li2 = document.createElement('li');
+          li2.innerHTML = '<a href="#" onclick="openAdminMenu(); return false;" id="nav-admin-menu" style="color: #e74c3c; font-weight:bold;">관리자 메뉴</a>';
+          if (ul2) ul2.insertBefore(li2, adm ? adm.parentElement.nextSibling : ul2.firstChild); // 회원관리 바로 다음
+        }
 
         // 관리자(ilovetruman) 방문은 집계 제외: 오늘 이 IP가 이미 카운트됐다면 되돌림
         if (user.email === window.ADMIN_EMAIL && typeof window.excludeAdminVisit === 'function') {
@@ -8075,6 +8082,8 @@
         // 관리자 메뉴 & 내 정보 메뉴 제거
         const adminBtn = document.getElementById('nav-admin-users');
         if (adminBtn) adminBtn.parentElement.remove();
+        const adminMenuBtn = document.getElementById('nav-admin-menu');
+        if (adminMenuBtn) adminMenuBtn.parentElement.remove();
 
         const myInfoBtn = document.getElementById('nav-my-info');
         if (myInfoBtn) myInfoBtn.parentElement.remove();
@@ -14581,10 +14590,8 @@ function initCarousel(carouselContainer) {
 
 <!-- ============================================================
      ===== 홈 접속 공지 팝업 (인크루트 스타일: 중앙 + 어두운 배경) =====
-     이미지 우선순위: Storage docs/popup.jpg(실제 포스터) → 없으면
-     저장소의 세미나 카드(images/education/7.png)로 자동 대체.
-     - 포스터 교체: Firebase Storage docs 폴더에 popup.jpg 재업로드
-     - 팝업 클릭/바로가기: '공공기관 교육' 게시판으로 이동
+     관리자 로그인 → 상단 '관리자 메뉴' → 홈 팝업 관리에서
+     그림 올리기 / 해제 / 다시 켜기 (설정: Firestore site_config/popup)
      ============================================================ -->
 <div id="homeNoticeOverlay"
   style="display:none; position:fixed; inset:0; z-index:10500; background:rgba(0,0,0,.55);">
@@ -14595,10 +14602,10 @@ function initCarousel(carouselContainer) {
              border-radius:14px; background:#fff; box-shadow:0 16px 48px rgba(0,0,0,.35);"
       onclick="goHomeNotice()">
     <div style="display:flex; gap:10px; margin-top:12px;">
-      <button type="button" onclick="closeHomeNoticePopup()"
+      <button type="button" id="homeNoticeCloseBtn" onclick="closeHomeNoticePopup()"
         style="flex:0 0 32%; padding:13px 0; border:none; border-radius:10px; background:#ced4da; color:#495057;
                font-size:1rem; font-weight:700; cursor:pointer;">닫기</button>
-      <button type="button" onclick="goHomeNotice()"
+      <button type="button" id="homeNoticeGoBtn" onclick="goHomeNotice()"
         style="flex:1; padding:13px 0; border:none; border-radius:10px; background:#e8590c; color:#fff;
                font-size:1rem; font-weight:800; cursor:pointer;">바로가기</button>
     </div>
@@ -14609,15 +14616,15 @@ function initCarousel(carouselContainer) {
 </div>
 <script>
   (function () {
-    // 세부지표별 대응전략 세미나(11/26~27) 포스터 — 신청마감 11/20 표기 버전 (v=교체 시 캐시 무효화)
-    var POSTER = 'images/education/8.png?v=3';
-    var FALLBACK = POSTER;
+    // 팝업 설정은 관리자 메뉴에서 관리 → Firestore site_config/popup
+    //   { enabled, imageUrl(Storage), link(선택), v(올린 시각, '오늘 하루 그만 보기' 구분용) }
+    var CFG_URL = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents/site_config/popup';
+    var cfg = null;
 
+    function hideKey() { return new Date().toDateString() + '|' + (cfg && cfg.v || ''); }
     function hideIfChecked() {
       try {
-        if (document.getElementById('homeNoticeToday').checked) {
-          localStorage.setItem('allgong_popup_hide', new Date().toDateString());
-        }
+        if (document.getElementById('homeNoticeToday').checked) localStorage.setItem('allgong_popup_hide', hideKey());
       } catch (e) { }
     }
     window.closeHomeNoticePopup = function () {
@@ -14627,27 +14634,45 @@ function initCarousel(carouselContainer) {
       if (o) o.style.display = 'none';
     };
     window.goHomeNotice = function () {
+      var link = cfg && cfg.link;
+      if (!link) return; // 이동 주소가 없으면 그림 클릭은 아무 동작 안 함
       window.closeHomeNoticePopup();
-      location.href = 'edu_apply.html'; // 교육 신청 페이지로 이동 (현재 화면에서)
+      if (/^https?:\/\//i.test(link) && link.indexOf(location.host) === -1) window.open(link, '_blank', 'noopener');
+      else location.href = link;
     };
     // 어두운 배경 클릭 시 닫기
     document.getElementById('homeNoticeOverlay').addEventListener('click', function (e) {
       if (e.target === this) window.closeHomeNoticePopup();
     });
 
-    // 홈 공지 팝업 — 세부지표별 대응전략 세미나(11/26~27) 홍보로 재개.
-    // 행사 종료 시 false 로 바꾸면 팝업이 다시 꺼진다.
-    var POPUP_ENABLED = true;
-
-    if (POPUP_ENABLED) showPopup(POSTER);
+    function val(f) {
+      if (!f) return undefined;
+      if ('booleanValue' in f) return f.booleanValue;
+      if ('stringValue' in f) return f.stringValue;
+      if ('integerValue' in f) return Number(f.integerValue);
+      if ('doubleValue' in f) return f.doubleValue;
+      return undefined;
+    }
+    fetch(CFG_URL).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.fields) return;
+      cfg = { enabled: val(d.fields.enabled) === true, imageUrl: val(d.fields.imageUrl) || '',
+              link: (val(d.fields.link) || '').trim(), v: val(d.fields.v) || '' };
+      if (cfg.enabled && cfg.imageUrl) showPopup(cfg.imageUrl);
+    }).catch(function () { /* 설정을 못 읽으면 팝업 없이 진행 */ });
 
     var shown = false;
     function showPopup(src) {
       if (shown || window.__homeNoticeClosed) return;
-      try { if (localStorage.getItem('allgong_popup_hide') === new Date().toDateString()) return; } catch (e) { }
+      try { if (localStorage.getItem('allgong_popup_hide') === hideKey()) return; } catch (e) { }
       var h = (location.hash || '').replace('#', '');
       if (h && h !== 'home') return; // 홈 화면으로 들어온 경우에만 표시
       var img = document.getElementById('homeNoticeImg');
+      // 이동 주소가 없으면 '바로가기' 버튼을 숨기고 '닫기'를 넓게
+      var goBtn = document.getElementById('homeNoticeGoBtn'), closeBtn = document.getElementById('homeNoticeCloseBtn');
+      if (goBtn) goBtn.style.display = cfg.link ? '' : 'none';
+      if (closeBtn) closeBtn.style.flex = cfg.link ? '0 0 32%' : '1';
+      img.style.cursor = cfg.link ? 'pointer' : 'default';
+      img.title = cfg.link ? '클릭하면 이동합니다' : '';
       img.onload = function () {
         // 이미지 로드가 늦어진 사이 사용자가 닫았거나 다른 화면으로 이동했으면 표시하지 않음
         if (window.__homeNoticeClosed) return;
@@ -14656,8 +14681,131 @@ function initCarousel(carouselContainer) {
         shown = true;
         document.getElementById('homeNoticeOverlay').style.display = 'block';
       };
-      img.src = src === FALLBACK ? src : src + '&v=' + new Date().toISOString().slice(0, 10);
+      img.src = src;
     }
+  })();
+</script>
+
+<!-- ===== 관리자 메뉴 (상단 '관리자 메뉴' 버튼) — 홈 팝업 올리기/해제 ===== -->
+<div id="adminMenuModal" class="modal">
+  <div class="modal-content" style="max-width:560px; position:relative;">
+    <button type="button" class="login-modal-close" onclick="closeAdminMenu()" aria-label="닫기">✕</button>
+    <h2 style="margin-bottom:.4rem;">🛠 관리자 메뉴</h2>
+    <h3 style="margin:1.2rem 0 .6rem; font-size:1.05rem;">홈 팝업 관리</h3>
+    <div style="background:#f8f9fa; border:1px solid #e9ecef; border-radius:10px; padding:14px 16px; margin-bottom:14px;">
+      <div style="font-size:.92rem;">현재 상태: <b id="pmStatus">확인 중...</b></div>
+      <img id="pmPreview" alt="현재 팝업" style="display:none; max-width:100%; max-height:240px; margin-top:10px; border-radius:8px; border:1px solid #dee2e6;">
+      <div id="pmLinkNow" style="font-size:.82rem; color:#868e96; margin-top:6px;"></div>
+    </div>
+    <div class="form-group">
+      <label>새 팝업 그림 파일 (JPG·PNG 등)</label>
+      <input type="file" id="pmFile" accept="image/*">
+    </div>
+    <div class="form-group">
+      <label>그림·바로가기 클릭 시 이동할 주소 <span style="font-weight:400; color:#868e96; font-size:.82rem;">(선택 — 비우면 '바로가기' 버튼 없이 표시)</span></label>
+      <input type="text" id="pmLink" placeholder="예: edu_apply.html 또는 https://...">
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+      <button type="button" id="pmUploadBtn" onclick="adminUploadPopup()" style="flex:1; min-width:150px; padding:12px; border:none; border-radius:8px; background:#e8590c; color:#fff; font-weight:800; cursor:pointer;">팝업 올리기</button>
+      <button type="button" id="pmReenableBtn" onclick="adminSetPopupEnabled(true)" style="display:none; flex:1; min-width:120px; padding:12px; border:none; border-radius:8px; background:#1971c2; color:#fff; font-weight:700; cursor:pointer;">이전 팝업 다시 켜기</button>
+      <button type="button" id="pmDisableBtn" onclick="adminSetPopupEnabled(false)" style="flex:1; min-width:120px; padding:12px; border:none; border-radius:8px; background:#868e96; color:#fff; font-weight:700; cursor:pointer;">팝업 해제</button>
+    </div>
+    <p style="font-size:.8rem; color:#868e96; margin-top:12px; line-height:1.6;">
+      · '팝업 올리기'를 누르면 고른 그림이 홈 접속 시 바로 팝업으로 뜹니다(이전 팝업은 교체).<br>
+      · '팝업 해제'를 누르면 팝업이 사라집니다. 그림은 남아 있어 '이전 팝업 다시 켜기'로 되살릴 수 있습니다.<br>
+      · 방문자 화면에는 새로고침 후 반영됩니다.
+    </p>
+  </div>
+</div>
+<script>
+  (function () {
+    var CFG_URL = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents/site_config/popup';
+    var RULE_HELP = '\n\n[처음 한 번만 필요] Firebase 콘솔 → Firestore Database → 규칙에 아래를 추가 후 게시해 주세요:\n\n'
+      + "match /site_config/{docId} {\n  allow read: if true;\n  allow write: if request.auth != null && (\n    request.auth.token.email == 'ilovetruman@gmail.com'\n    || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');\n}";
+    var current = null;
+
+    function isAdmin() {
+      return window.currentUserRole === 'admin' ||
+        (window.auth && window.auth.currentUser && window.auth.currentUser.email === 'ilovetruman@gmail.com');
+    }
+    function v(f) { return !f ? undefined : ('booleanValue' in f ? f.booleanValue : 'stringValue' in f ? f.stringValue : 'integerValue' in f ? Number(f.integerValue) : undefined); }
+    async function loadStatus() {
+      var st = document.getElementById('pmStatus'), pv = document.getElementById('pmPreview');
+      var ln = document.getElementById('pmLinkNow'), re = document.getElementById('pmReenableBtn'), off = document.getElementById('pmDisableBtn');
+      st.textContent = '확인 중...'; st.style.color = '';
+      try {
+        var r = await fetch(CFG_URL + '?t=' + Date.now());
+        if (r.status === 404) current = null;
+        else if (!r.ok) throw new Error(r.status === 403 ? 'rule' : 'HTTP ' + r.status);
+        else { var d = await r.json(); var f = d.fields || {};
+          current = { enabled: v(f.enabled) === true, imageUrl: v(f.imageUrl) || '', link: v(f.link) || '', v: v(f.v) || 0 }; }
+      } catch (e) {
+        st.textContent = e.message === 'rule' ? '설정을 읽을 수 없음 (Firebase 규칙 추가 필요 — 팝업을 올릴 때 안내됩니다)' : '확인 실패: ' + e.message;
+        st.style.color = '#e03131'; current = null;
+      }
+      if (current && current.imageUrl) {
+        pv.src = current.imageUrl; pv.style.display = 'block';
+        document.getElementById('pmLink').value = current.link || '';
+        ln.textContent = current.link ? ('클릭 시 이동: ' + current.link) : '클릭 시 이동 주소 없음';
+      } else { pv.style.display = 'none'; ln.textContent = ''; }
+      if (current && current.enabled && current.imageUrl) { st.textContent = '켜짐 — 홈 접속 시 아래 팝업이 표시됩니다'; st.style.color = '#2b8a3e'; }
+      else if (current && current.imageUrl) { st.textContent = '꺼짐 — 팝업이 표시되지 않습니다'; st.style.color = '#868e96'; }
+      else if (st.style.color !== 'rgb(224, 49, 49)') { st.textContent = '등록된 팝업 없음'; st.style.color = '#868e96'; }
+      re.style.display = (current && current.imageUrl && !current.enabled) ? '' : 'none';
+      off.disabled = !(current && current.enabled); off.style.opacity = off.disabled ? '.5' : '1';
+    }
+    async function save(data) {
+      await window.setDoc(window.doc(window.db, 'site_config', 'popup'), data);
+    }
+    function friendly(e) {
+      var m = (e && (e.code || e.message)) || String(e);
+      return /permission|unauthorized|403/i.test(m) ? ('권한이 없어 저장하지 못했습니다.' + RULE_HELP) : ('처리 실패: ' + m);
+    }
+
+    window.openAdminMenu = function () {
+      if (!isAdmin()) { alert('관리자만 사용할 수 있습니다.'); return; }
+      document.getElementById('pmFile').value = '';
+      document.getElementById('adminMenuModal').style.display = 'block';
+      loadStatus();
+    };
+    window.closeAdminMenu = function () { document.getElementById('adminMenuModal').style.display = 'none'; };
+    document.getElementById('adminMenuModal').addEventListener('click', function (e) { if (e.target === this) window.closeAdminMenu(); });
+
+    window.adminUploadPopup = async function () {
+      if (!isAdmin()) return;
+      var file = document.getElementById('pmFile').files[0];
+      if (!file) { alert('팝업으로 올릴 그림 파일을 먼저 골라 주세요.'); return; }
+      if (!/^image\//.test(file.type)) { alert('그림 파일(JPG·PNG 등)만 올릴 수 있습니다.'); return; }
+      if (file.size > 10 * 1024 * 1024) { alert('10MB 이하의 그림 파일을 올려 주세요.'); return; }
+      var btn = document.getElementById('pmUploadBtn'); btn.disabled = true; btn.textContent = '올리는 중...';
+      try {
+        var safe = file.name.replace(/[^\w.\-가-힣]/g, '_');
+        var r = window.ref(window.storage, 'popup/' + Date.now() + '_' + safe);
+        await window.uploadBytes(r, file, { contentType: file.type });
+        var url = await window.getDownloadURL(r);
+        await save({ enabled: true, imageUrl: url, link: document.getElementById('pmLink').value.trim(),
+                     v: Date.now(), updatedAt: window.Timestamp.now(),
+                     updatedBy: (window.auth && window.auth.currentUser && window.auth.currentUser.email) || '' });
+        alert('✅ 팝업을 올렸습니다. 홈 화면에 접속하면 바로 표시됩니다.');
+        document.getElementById('pmFile').value = '';
+        loadStatus();
+      } catch (e) { console.error('팝업 올리기 실패:', e); alert(friendly(e)); }
+      finally { btn.disabled = false; btn.textContent = '팝업 올리기'; }
+    };
+    window.adminSetPopupEnabled = async function (on) {
+      if (!isAdmin()) return;
+      if (!current || !current.imageUrl) { alert('등록된 팝업이 없습니다. 먼저 그림 파일을 올려 주세요.'); return; }
+      if (!on && !confirm('홈 팝업을 해제할까요? (그림은 남아 있어 나중에 다시 켤 수 있습니다)')) return;
+      try {
+        await save({ enabled: !!on, imageUrl: current.imageUrl,
+                     link: on ? document.getElementById('pmLink').value.trim() : (current.link || ''),
+                     v: on ? Date.now() : (current.v || 0), updatedAt: window.Timestamp.now(),
+                     updatedBy: (window.auth && window.auth.currentUser && window.auth.currentUser.email) || '' });
+        if (!on) { var o = document.getElementById('homeNoticeOverlay'); if (o) o.style.display = 'none'; }
+        alert(on ? '✅ 팝업을 다시 켰습니다.' : '✅ 팝업을 해제했습니다. 홈 화면에 더 이상 표시되지 않습니다.');
+        loadStatus();
+      } catch (e) { console.error('팝업 설정 실패:', e); alert(friendly(e)); }
+    };
   })();
 </script>
 
