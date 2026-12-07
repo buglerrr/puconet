@@ -5367,6 +5367,181 @@
               <button id="detail-admin-edit" onclick="openEditModal(window.currentJobId)"
                 style="display:none; position:absolute; right:0; bottom:0; background:#6c757d; border:none; color:white; padding:12px 20px; border-radius:5px; cursor:pointer; font-family:inherit; font-weight:bold; font-size:1.05rem; line-height:1.2;">수정</button>
             </div>
+
+            <!-- ===== 익명 댓글 (로그인 없이 작성 · 닉네임 자동 생성 · Firestore job_comments) ===== -->
+            <style>
+              .jc-wrap { margin-top: 2.6rem; padding-top: 1.6rem; border-top: 1px solid #eee; text-align: left; position: relative; }
+              .jc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: .6rem; }
+              .jc-title { margin: 0; font-size: 1.12rem; font-weight: 800; color: #343a40; }
+              .jc-count { font-size: .9rem; font-weight: 700; color: #1971c2; margin-left: 4px; }
+              .jc-sub { margin: .35rem 0 0; font-size: .88rem; color: #868e96; }
+              .jc-write-btn { flex: 0 0 auto; background: #fff; border: 1px solid #ced4da; border-radius: 999px; padding: 8px 18px;
+                font-size: .92rem; font-weight: 600; color: #343a40; cursor: pointer; font-family: inherit; }
+              .jc-write-btn:hover { background: #f8f9fa; }
+              .jc-list { margin: .4rem 0 1.2rem; }
+              .jc-item { padding: 14px 2px; border-bottom: 1px solid #e9ecef; }
+              .jc-meta { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: #868e96; margin-bottom: 6px; }
+              .jc-meta b { color: #495057; font-weight: 700; }
+              .jc-del { margin-left: auto; background: none; border: none; color: #e03131; font-size: .8rem; cursor: pointer; font-family: inherit; }
+              .jc-body { font-size: 1rem; color: #212529; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+              .jc-empty { padding: 18px 2px; color: #adb5bd; font-size: .92rem; }
+              .jc-text { width: 100%; min-height: 120px; box-sizing: border-box; padding: 14px 16px; border: 1px solid #ced4da; border-radius: 6px;
+                font-size: .98rem; font-family: inherit; line-height: 1.6; resize: vertical; }
+              .jc-text:focus { outline: none; border-color: #74c0fc; box-shadow: 0 0 0 3px rgba(116,192,252,.25); }
+              .jc-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+              .jc-nick { font-size: .85rem; color: #868e96; }
+              .jc-len { font-size: .8rem; color: #adb5bd; margin-left: auto; }
+              .jc-submit { background: #1971c2; color: #fff; border: none; border-radius: 999px; padding: 10px 22px; font-size: .95rem;
+                font-weight: 700; cursor: pointer; font-family: inherit; }
+              .jc-submit:disabled { background: #adb5bd; cursor: default; }
+              .jc-notice { margin: 12px 0 0; font-size: .85rem; color: #868e96; }
+              .jc-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+            </style>
+            <div id="job-comments" class="jc-wrap">
+              <div class="jc-head">
+                <div>
+                  <h3 class="jc-title">📝 익명 댓글 공간<span id="jcCount" class="jc-count"></span></h3>
+                  <p class="jc-sub">로그인 없이 익명으로 작성됩니다</p>
+                </div>
+                <button type="button" class="jc-write-btn" onclick="focusJobComment()">댓글 작성하기</button>
+              </div>
+              <div id="jcList" class="jc-list"><div class="jc-empty">댓글을 불러오는 중...</div></div>
+              <textarea id="jcText" class="jc-text" maxlength="500" placeholder="이 공고에 대한 생각이나 정보를 자유롭게 남겨 주세요 (최대 500자)"></textarea>
+              <input type="text" id="jcHp" class="jc-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <div class="jc-actions">
+                <span class="jc-nick">작성자 이름: <b id="jcNick"></b> (자동 생성)</span>
+                <span id="jcLen" class="jc-len">0 / 500</span>
+                <button type="button" id="jcSubmit" class="jc-submit" onclick="submitJobComment()">댓글 등록</button>
+              </div>
+              <p class="jc-notice">광고, 외부링크, 욕설, 비방, 비매너 글은 삭제됩니다</p>
+            </div>
+            <script>
+              (function () {
+                var FS = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents';
+                var MAX = 500, MIN = 2, COOLDOWN = 30 * 1000;
+                var RULE_HELP = "\n\n[관리자 안내 · 처음 한 번만] Firebase 콘솔 → Firestore Database → 규칙에 아래를 추가 후 게시해 주세요:\n\n"
+                  + "match /job_comments/{commentId} {\n  allow read: if true;\n"
+                  + "  allow create: if request.resource.data.keys().hasOnly(['jobId', 'text', 'nickname', 'createdAt'])\n"
+                  + "    && request.resource.data.jobId is string && request.resource.data.jobId.size() > 0 && request.resource.data.jobId.size() <= 200\n"
+                  + "    && request.resource.data.text is string && request.resource.data.text.size() >= 2 && request.resource.data.text.size() <= 500\n"
+                  + "    && request.resource.data.nickname is string && request.resource.data.nickname.size() <= 30\n"
+                  + "    && request.resource.data.createdAt is timestamp;\n  allow update: if false;\n"
+                  + "  allow delete: if request.auth != null && (\n    request.auth.token.email == 'ilovetruman@gmail.com'\n"
+                  + "    || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');\n}";
+                var ADJ = ['성실한', '꼼꼼한', '열정적인', '차분한', '든든한', '씩씩한', '유쾌한', '반짝이는', '부지런한', '당찬', '침착한', '다정한'];
+                var NOUN = ['취준생', '지원자', '공시생', '도전자', '합격러', '수험생', '예비신입', '예비합격자'];
+                var currentJob = null;
+
+                function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+                function myNick() {
+                  try { var n = localStorage.getItem('allgong_anon_nick'); if (n) return n; } catch (e) {}
+                  var nn = pick(ADJ) + ' ' + pick(NOUN) + ' ' + (10 + Math.floor(Math.random() * 90));
+                  try { localStorage.setItem('allgong_anon_nick', nn); } catch (e) {}
+                  return nn;
+                }
+                function isAdmin() {
+                  return window.currentUserRole === 'admin' ||
+                    (window.auth && window.auth.currentUser && window.auth.currentUser.email === 'ilovetruman@gmail.com');
+                }
+                function fmt(ms) {
+                  if (!ms) return '';
+                  var d = new Date(ms), p = function (n) { return String(n).padStart(2, '0'); };
+                  return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+                }
+                function render(items, note) {
+                  var list = document.getElementById('jcList'), cnt = document.getElementById('jcCount');
+                  list.innerHTML = '';
+                  cnt.textContent = items && items.length ? ' ' + items.length : '';
+                  if (!items || !items.length) {
+                    var e = document.createElement('div'); e.className = 'jc-empty';
+                    e.textContent = note || '아직 댓글이 없습니다. 첫 댓글을 남겨 보세요.';
+                    list.appendChild(e); return;
+                  }
+                  var adm = isAdmin();
+                  items.forEach(function (c) {
+                    var it = document.createElement('div'); it.className = 'jc-item';
+                    var meta = document.createElement('div'); meta.className = 'jc-meta';
+                    var nb = document.createElement('b'); nb.textContent = c.nickname || '익명'; meta.appendChild(nb);
+                    var dt = document.createElement('span'); dt.textContent = fmt(c.ms); meta.appendChild(dt);
+                    if (adm) {
+                      var del = document.createElement('button'); del.type = 'button'; del.className = 'jc-del'; del.textContent = '삭제';
+                      del.onclick = function () { window.deleteJobComment(c.id); }; meta.appendChild(del);
+                    }
+                    var body = document.createElement('div'); body.className = 'jc-body'; body.textContent = c.text; // 글은 글자로만 표시(스크립트 실행 방지)
+                    it.appendChild(meta); it.appendChild(body); list.appendChild(it);
+                  });
+                }
+                window.loadJobComments = async function (jobId) {
+                  currentJob = jobId;
+                  document.getElementById('jcNick').textContent = myNick();
+                  document.getElementById('jcText').value = ''; document.getElementById('jcLen').textContent = '0 / ' + MAX;
+                  render(null, '댓글을 불러오는 중...');
+                  try {
+                    var res = await fetch(FS + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'job_comments' }],
+                        where: { fieldFilter: { field: { fieldPath: 'jobId' }, op: 'EQUAL', value: { stringValue: String(jobId) } } }, limit: 500 } }) });
+                    if (!res.ok) throw new Error(res.status === 403 ? 'rule' : 'HTTP ' + res.status);
+                    var rows = await res.json();
+                    if (currentJob !== jobId) return; // 그 사이 다른 공고로 이동함
+                    var items = [];
+                    (rows || []).forEach(function (r) {
+                      if (!r.document) return; var f = r.document.fields || {};
+                      var n = r.document.name;
+                      items.push({ id: n.substring(n.lastIndexOf('/') + 1), text: (f.text && f.text.stringValue) || '',
+                        nickname: (f.nickname && f.nickname.stringValue) || '익명',
+                        ms: f.createdAt && f.createdAt.timestampValue ? Date.parse(f.createdAt.timestampValue) : 0 });
+                    });
+                    items.sort(function (a, b) { return a.ms - b.ms; }); // 오래된 글부터
+                    render(items);
+                  } catch (e) {
+                    if (currentJob !== jobId) return;
+                    render(null, e.message === 'rule' ? (isAdmin() ? '댓글 기능을 켜려면 Firebase 규칙 추가가 필요합니다. (댓글 등록을 눌러 보면 안내가 나옵니다)' : '댓글 기능을 준비 중입니다.') : '댓글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+                  }
+                };
+                window.focusJobComment = function () {
+                  var t = document.getElementById('jcText'); t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.focus();
+                };
+                document.getElementById('jcText').addEventListener('input', function () {
+                  document.getElementById('jcLen').textContent = this.value.length + ' / ' + MAX;
+                });
+                window.submitJobComment = async function () {
+                  if (!currentJob) return;
+                  var t = document.getElementById('jcText'), text = t.value.trim();
+                  if (document.getElementById('jcHp').value) return; // 자동 등록 프로그램(봇) 차단용 숨은 칸
+                  if (text.length < MIN) { alert('댓글을 ' + MIN + '자 이상 입력해 주세요.'); t.focus(); return; }
+                  if (text.length > MAX) { alert('댓글은 ' + MAX + '자까지 쓸 수 있습니다.'); return; }
+                  if (/(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|kr|co\.kr|io|me|ly)(\/|\b))/i.test(text)) {
+                    alert('외부 링크(주소)는 댓글에 남길 수 없습니다.'); return;
+                  }
+                  var last = 0; try { last = Number(localStorage.getItem('allgong_comment_last') || 0); } catch (e) {}
+                  var wait = Math.ceil((COOLDOWN - (Date.now() - last)) / 1000);
+                  if (wait > 0) { alert('잠시 후 다시 등록해 주세요. (' + wait + '초)'); return; }
+                  var btn = document.getElementById('jcSubmit'); btn.disabled = true; btn.textContent = '등록 중...';
+                  var jobId = currentJob;
+                  try {
+                    var res = await fetch(FS + '/job_comments', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ fields: { jobId: { stringValue: String(jobId) }, text: { stringValue: text },
+                        nickname: { stringValue: myNick() }, createdAt: { timestampValue: new Date().toISOString() } } }) });
+                    if (!res.ok) throw new Error(res.status === 403 ? 'rule' : 'HTTP ' + res.status);
+                    try { localStorage.setItem('allgong_comment_last', String(Date.now())); } catch (e) {}
+                    t.value = ''; document.getElementById('jcLen').textContent = '0 / ' + MAX;
+                    await window.loadJobComments(jobId);
+                  } catch (e) {
+                    alert('댓글 등록에 실패했습니다.' + (e.message === 'rule' ? (isAdmin() ? RULE_HELP : '\n댓글 기능을 준비 중입니다.') : '\n잠시 후 다시 시도해 주세요.'));
+                  } finally { btn.disabled = false; btn.textContent = '댓글 등록'; }
+                };
+                window.deleteJobComment = async function (cid) {
+                  if (!isAdmin()) return;
+                  if (!confirm('이 댓글을 삭제할까요? 되돌릴 수 없습니다.')) return;
+                  try {
+                    await window.deleteDoc(window.doc(window.db, 'job_comments', cid));
+                    window.loadJobComments(currentJob);
+                  } catch (e) {
+                    alert('삭제 실패: ' + (e && e.message ? e.message : e) + (/permission/i.test(String(e && e.message)) ? RULE_HELP : ''));
+                  }
+                };
+              })();
+            </script>
           </div>
         </div>
       </div>
@@ -11041,6 +11216,9 @@ function displayStoriesForPage(page) {
         linkBtn.style.display = 'none';
         console.log('채용 사이트 URL 없음 또는 유효하지 않음:', job.detailUrl);
       }
+
+      // 익명 댓글: 이 공고의 댓글 불러오기
+      try { if (typeof window.loadJobComments === 'function') window.loadJobComments(id); } catch (e) { /* 무시 */ }
 
       window.scrollTo(0, 0);
     }
