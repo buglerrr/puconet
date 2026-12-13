@@ -1269,6 +1269,9 @@
     /* 추천 맨 윗줄 관리자 등록형 그리드: 1/4 고정 */
     #jobs #recVipGrid > .job-card { min-width: 0 !important; max-width: 100% !important; }
     #premiumAutoGrid:empty { display: none !important; margin: 0 !important; }
+    /* 실시간 골드 채용정보: 제목 바로 아래 자동 배너는 위 여백 없이(플래티넘 제목-배너 간격과 동일), 배너가 없으면 제목도 숨김 */
+    #features #goldSectionTitle + #premiumAutoGrid { margin-top: 0 !important; }
+    #features #goldSectionTitle:has(+ #premiumAutoGrid:empty) { display: none !important; }
 
     /* 자동 생성 주요 배너 그리드: 기존 주요 배너(연두색)와 동일 크기, 한 줄 4개 고정 */
     #general-jobs #featuredAutoGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; margin-bottom: 1.25rem !important; }
@@ -4698,8 +4701,9 @@
           <div id="platinumHomeGrid" class="job-grid job-grid--premium" style="margin-bottom:1.6rem;"></div>
           <h2 class="section-title">프리미엄 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
           <!-- ===== 프리미엄 채용정보 맨 윗줄: 관리자 등록형 배너 4칸 (빈 칸은 광고 문의 카드) ===== -->
-          <div id="premiumVipGrid" class="job-grid job-grid--premium"></div>
-          <!-- 자동 크롤링 프리미엄 배너 (매일 자동 갱신, 한 줄 4개씩) -->
+          <div id="premiumVipGrid" class="job-grid job-grid--premium" style="margin-bottom:1.6rem;"></div>
+          <!-- ===== 실시간 골드 채용정보: 자동 크롤링 배너 (매일 자동 갱신, 한 줄 4개씩 · 배너 자체는 기존 그대로) ===== -->
+          <h2 id="goldSectionTitle" class="section-title" style="color:#b7791f;">실시간 골드 채용정보</h2>
           <div id="premiumAutoGrid" class="job-grid job-grid--premium"></div>
         </div>
       </section>
