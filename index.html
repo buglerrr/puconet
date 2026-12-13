@@ -4697,9 +4697,9 @@
             </div>
           </div>
           <!-- ===== 플래티넘 채용정보 (관리자 직접 등록, 프리미엄 위 · #features 내부라 동일 스타일) ===== -->
-          <h2 class="section-title" style="color:#8a6d1a;">플래티넘 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
+          <h2 class="section-title" style="color:#8a6d1a;">플래티넘 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">유료상품 신청&gt;</a></h2>
           <div id="platinumHomeGrid" class="job-grid job-grid--premium" style="margin-bottom:1.6rem;"></div>
-          <h2 class="section-title">프리미엄 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
+          <h2 class="section-title">프리미엄 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">유료상품 신청&gt;</a></h2>
           <!-- ===== 프리미엄 채용정보 맨 윗줄: 관리자 등록형 배너 4칸 (빈 칸은 광고 문의 카드) ===== -->
           <div id="premiumVipGrid" class="job-grid job-grid--premium" style="margin-bottom:1.6rem;"></div>
           <!-- ===== 실시간 골드 채용정보: 자동 크롤링 배너 (매일 자동 갱신, 한 줄 4개씩 · 배너 자체는 기존 그대로) ===== -->
@@ -13658,12 +13658,19 @@ function initCarousel(carouselContainer) {
   //  - 자동수집 배너(#premiumAutoGrid, #recAutoGrid)와는 별도 표식(platinum/premiumVip/recommendedVip)으로 조회
   (function () {
     var TIERS = [
-      { tier: 'platinum', grid: 'platinumHomeGrid', flag: 'platinum', board: 'platinum', cache: 'allgong_platinum_home_v1', style: 'premium', pLine: 'company' },
-      { tier: 'premium', grid: 'premiumVipGrid', flag: 'premiumVip', board: 'premium', cache: 'allgong_premium_vip_v1', style: 'premium', pLine: 'emp' },
+      { tier: 'platinum', grid: 'platinumHomeGrid', flag: 'platinum', board: 'platinum', cache: 'allgong_platinum_home_v1', style: 'premium', pLine: 'company', grow: true },
+      { tier: 'premium', grid: 'premiumVipGrid', flag: 'premiumVip', board: 'premium', cache: 'allgong_premium_vip_v1', style: 'premium', pLine: 'emp', grow: true },
       { tier: 'recommended', grid: 'recVipGrid', flag: 'recommendedVip', board: 'recommended', cache: 'allgong_rec_vip_v1', style: 'rec', pLine: 'emp' }
     ];
     var TIER_BY_NAME = {}; TIERS.forEach(function (t) { TIER_BY_NAME[t.tier] = t; });
     var SLOTS = 4; // 프리미엄과 동일하게 항상 4칸
+    // grow(플래티넘·프리미엄): 등록 공고 수 제한 없이 모두 표시 + 빈(광고) 칸 자동 추가
+    //  - 등록 0~3건 → 4칸이 되도록 빈 칸 채움 (3건 → 빈 칸 1)
+    //  - 등록 4건 이상 → 항상 빈 칸 2개 추가 (4건 → 6칸, 5건 → 7칸)
+    function emptyCount(cfg, n) {
+      if (!cfg.grow) return Math.max(0, SLOTS - n);
+      return n < SLOTS ? SLOTS - n : 2;
+    }
 
     function esc(s) { var d = document.createElement('div'); d.textContent = (s == null ? '' : String(s)); return d.innerHTML; }
     function escA(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
@@ -13775,14 +13782,15 @@ function initCarousel(carouselContainer) {
         var da = Date.parse(a.deadline || a.closingDate || '') || 0;
         var db = Date.parse(b.deadline || b.closingDate || '') || 0;
         return db - da;
-      }).slice(0, SLOTS);
+      });
+      if (!cfg.grow) jobs = jobs.slice(0, SLOTS);
       window.jobsData = window.jobsData || {};
       var html = '';
       jobs.forEach(function (it) {
         window.jobsData[it.id] = Object.assign({}, window.jobsData[it.id] || {}, it, { createdDate: it.createdDate }); // 상세보기용
         html += jobCardHtml(cfg, it);
       });
-      for (var i = jobs.length; i < SLOTS; i++) html += adCardHtml(cfg);
+      for (var i = 0, _e = emptyCount(cfg, jobs.length); i < _e; i++) html += adCardHtml(cfg);
       grid.innerHTML = html;
       return true;
     }
