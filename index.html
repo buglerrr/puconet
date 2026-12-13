@@ -5568,6 +5568,7 @@
               <ul>
                 <li><a href="#" onclick="switchBoard('platinum'); return false;" id="board-menu-platinum" style="color:#8a6d1a; font-weight:800;">플래티넘</a></li>
                 <li><a href="#" onclick="switchBoard('premium'); return false;" id="board-menu-premium">프리미엄</a></li>
+                <li><a href="#" onclick="switchBoard('gold'); return false;" id="board-menu-gold" style="color:#b7791f; font-weight:700;">실시간 골드</a></li>
                 <li><a href="#" onclick="switchBoard('recommended'); return false;" id="board-menu-recommended">추천</a>
                 </li>
                 <li><a href="#" onclick="switchBoard('featured'); return false;" id="board-menu-featured">주요</a></li>
@@ -10906,9 +10907,13 @@ function displayStoriesForPage(page) {
     function isPlatinumJob(job) {
       return job.category === 'platinum' || job.platinum === true || job.source === 'platinum-manual';
     }
-    // '프리미엄' 게시판 = 고용유형이 '정규직' 단독(다른 유형과 합쳐지지 않은)인 자동수집 공고 (미마감)
+    // '프리미엄' 게시판 = 관리자가 직접 등록한 프리미엄 공고만 (마감은 상위 _baseJobs 에서 제외)
     function isPremiumJob(job) {
-      if (job.premiumVip === true) return true; // 관리자 등록형 프리미엄 배너 공고 (마감은 상위에서 제외)
+      return job.premiumVip === true;
+    }
+    // '실시간 골드' 게시판 = 고용유형이 '정규직' 단독(다른 유형과 합쳐지지 않은)인 자동수집 공고 (미마감)
+    //  → 홈 '실시간 골드 채용정보' 자동 배너와 같은 기준
+    function isGoldJob(job) {
       if (job.source !== 'alio-auto') return false;
       const emps = String(job.employmentType || job.jobType || '').split(/[,+/、，]/).map(function (s) { return s.trim(); }).filter(Boolean);
       if (!(emps.length === 1 && emps[0] === '정규직')) return false;
@@ -10929,6 +10934,7 @@ function displayStoriesForPage(page) {
       if (!boardType) return null;
       if (boardType === 'platinum') return { predicate: isPlatinumJob };
       if (boardType === 'premium') return { predicate: isPremiumJob };
+      if (boardType === 'gold') return { predicate: isGoldJob };
       if (boardType === 'featured') return { predicate: isFeaturedJob };
       if (boardType === 'recommended') return { predicate: isRecommendedJob };
       if (boardType === 'deadline-soon') return { predicate: isDeadlineSoonJob };
@@ -10954,6 +10960,7 @@ function displayStoriesForPage(page) {
       const boardTitles = {
         'platinum': '플래티넘',
         'premium': '프리미엄',
+        'gold': '실시간 골드',
         'recommended': '추천',
         'featured': '주요',
         'deadline-soon': '마감임박',
@@ -12276,6 +12283,7 @@ function displayStoriesForPage(page) {
 
       const categoryTitles = {
         'premium': '프리미엄',
+        'gold': '실시간 골드',
         'recommended': '추천',
         'featured': '주요',
         'deadline-soon': '마감임박',
