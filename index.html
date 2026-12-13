@@ -1269,6 +1269,9 @@
     /* 추천 맨 윗줄 관리자 등록형 그리드: 1/4 고정 */
     #jobs #recVipGrid > .job-card { min-width: 0 !important; max-width: 100% !important; }
     #premiumAutoGrid:empty { display: none !important; margin: 0 !important; }
+    /* 실시간 추천·실시간 주요: 맨 윗줄(관리자 등록 4칸 / 정적 4개) 제거 → 제목 바로 아래 자동 배너는 위 여백 없이 */
+    #jobs h2.section-title + #recAutoGrid { margin-top: 0 !important; }
+    #general-jobs h2.section-title + #featuredAutoGrid { margin-top: 0 !important; }
     /* 실시간 골드 채용정보: 제목 바로 아래 자동 배너는 위 여백 없이(플래티넘 제목-배너 간격과 동일), 배너가 없으면 제목도 숨김 */
     #features #goldSectionTitle + #premiumAutoGrid { margin-top: 0 !important; }
     #features #goldSectionTitle:has(+ #premiumAutoGrid:empty) { display: none !important; }
@@ -5011,9 +5014,7 @@
       <!-- 추천 채용정보: 카드 디자인을 배너형으로 업데이트 -->
       <section class="section section--tight-top" id="jobs" style="background: white;">
         <div class="container">
-          <h2 class="section-title">추천 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
-          <!-- ===== 추천 채용정보 맨 윗줄: 관리자 등록형 배너 4칸 (빈 칸은 광고 문의 카드) ===== -->
-          <div id="recVipGrid" class="job-grid" style="margin-bottom:0;"></div>
+          <h2 class="section-title">실시간 추천 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
           <!-- 자동 크롤링 추천 배너가 이 그리드 맨 앞에 삽입되고, 올공 광고 배너는 그 뒤에 남음 -->
           <div id="recAutoGrid" class="job-grid">
 
@@ -5062,62 +5063,7 @@
 
       <section class="section section--tight-top" id="general-jobs" style="background: white;">
         <div class="container">
-          <h2 class="section-title" style="color:#5c7cfa;">주요 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
-          <!-- ===== 정적 관리 배너 4개 (관리자가 직접 이 코드를 수정, 맨 윗줄 고정) ===== -->
-          <div class="job-grid" style="margin-bottom:0;">
-            <a aria-label="한국도로공사 채용공고 상세로 이동" class="job-card" data-job="g1" data-url="https://www.ex.co.kr/portal/biz/bbs/layout1/selectBoardList.do?bbsId=BBSMSTR_000000000211" href="javascript:void(0)"
-              role="button">
-              <img alt="한국도로공사" loading="lazy" decoding="async" class="banner-image"
-                src="./images/ci/한국도로공사.png" />
-              <h3>한국도로공사</h3>
-              <p>비정규직</p>
-              <p><span class="meta-loc"><strong>근무지:</strong> 세종</span><span class="meta-sep"> · </span><span class="meta-deadline"><strong>마감:</strong> <span class="deadline-date" data-deadline="2026-07-19">2026.07.19</span> <span
-                  style="color:#e74c3c;font-weight:600;"><span class="dday" data-deadline="2026-07-19"></span></span></span></p>
-              <div class="job-badges">
-                <span class="badge">일반</span>
-                <span class="badge">온라인접수</span>
-              </div>
-            </a>
-            <a aria-label="한국수자원공사 채용공고 상세로 이동" class="job-card" data-job="g2" data-url="https://www.kwater.or.kr/recr/sub01/menu02Page.do?s_mid=1306" href="javascript:void(0)"
-              role="button">
-              <img alt="한국수자원공사" loading="lazy" decoding="async" class="banner-image"
-                src="./images/ci/한국수자원공사.png" />
-              <h3>한국수자원공사</h3>
-              <p>비정규직</p>
-              <p><span class="meta-loc"><strong>근무지:</strong> 경기</span><span class="meta-sep"> · </span><span class="meta-deadline"><strong>마감:</strong> <span class="deadline-date" data-deadline="2026-08-02">2026.08.02</span> <span
-                  style="color:#e74c3c;font-weight:600;"><span class="dday" data-deadline="2026-08-02"></span></span></span></p>
-              <div class="job-badges">
-                <span class="badge">일반</span>
-                <span class="badge">온라인접수</span>
-              </div>
-            </a>
-            <a aria-label="한국철도공사 채용공고 상세로 이동" class="job-card" data-job="g3" data-url="https://info.korail.com/info/selectBbsNttView.do?key=733&bbsNo=198&nttNo=26269&searchCtgry=&searchCnd=all&searchKrwd=&integrDeptCode=&pageIndex=1" href="javascript:void(0)"
-              role="button">
-              <img alt="한국철도공사" loading="lazy" decoding="async" class="banner-image"
-                src="./images/ci/한국철도공사.png" />
-              <h3>한국철도공사</h3>
-              <p>비정규직</p>
-              <p><span class="meta-loc"><strong>근무지:</strong> 서울</span><span class="meta-sep"> · </span><span class="meta-deadline"><strong>마감:</strong> <span class="deadline-date" data-deadline="2026-07-03">2026.07.03</span> <span
-                  style="color:#e74c3c;font-weight:600;"><span class="dday" data-deadline="2026-07-03"></span></span></span></p>
-              <div class="job-badges">
-                <span class="badge">일반</span>
-                <span class="badge">온라인접수</span>
-              </div>
-            </a>
-            <a aria-label="한국토지주택공사 채용공고 상세로 이동" class="job-card" data-job="g4" data-url="https://lh.incruit.com/hire/hirelist.asp" href="javascript:void(0)"
-              role="button">
-              <img alt="한국토지주택공사" loading="lazy" decoding="async" class="banner-image"
-                src="./images/ci/한국토지주택공사.png" />
-              <h3>한국토지주택공사</h3>
-              <p>정규직</p>
-              <p><span class="meta-loc"><strong>근무지:</strong> 대전</span><span class="meta-sep"> · </span><span class="meta-deadline"><strong>마감:</strong> <span class="deadline-date" data-deadline="2026-07-08">2026.07.08</span> <span
-                  style="color:#e74c3c;font-weight:600;"><span class="dday" data-deadline="2026-07-08"></span></span></span></p>
-              <div class="job-badges">
-                <span class="badge">일반</span>
-                <span class="badge">온라인접수</span>
-              </div>
-            </a>
-          </div>
+          <h2 class="section-title" style="color:#5c7cfa;">실시간 주요 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
           <!-- 자동 크롤링 주요 배너 (말미에 올공 광고 문의 배너 4개 자동 배치) -->
           <div id="featuredAutoGrid" class="job-grid"></div>
         </div>
@@ -13659,8 +13605,8 @@ function initCarousel(carouselContainer) {
   (function () {
     var TIERS = [
       { tier: 'platinum', grid: 'platinumHomeGrid', flag: 'platinum', board: 'platinum', cache: 'allgong_platinum_home_v1', style: 'premium', pLine: 'company', grow: true },
-      { tier: 'premium', grid: 'premiumVipGrid', flag: 'premiumVip', board: 'premium', cache: 'allgong_premium_vip_v1', style: 'premium', pLine: 'emp', grow: true },
-      { tier: 'recommended', grid: 'recVipGrid', flag: 'recommendedVip', board: 'recommended', cache: 'allgong_rec_vip_v1', style: 'rec', pLine: 'emp' }
+      { tier: 'premium', grid: 'premiumVipGrid', flag: 'premiumVip', board: 'premium', cache: 'allgong_premium_vip_v1', style: 'premium', pLine: 'emp', grow: true }
+      // (추천 맨 윗줄 관리자 등록형 4칸은 소유자 요청으로 제거 — 실시간 추천은 자동 배너만 운영)
     ];
     var TIER_BY_NAME = {}; TIERS.forEach(function (t) { TIER_BY_NAME[t.tier] = t; });
     var SLOTS = 4; // 프리미엄과 동일하게 항상 4칸
