@@ -141,10 +141,20 @@
     /* === 메인화면 광고위치(실제 화면 캡처) === */
     .p-shot-cell { vertical-align: top !important; background: #f8fafc; }
     .pricing-table tr:hover td.p-shot-cell { background: #f8fafc; }
-    .p-shot { display: block; width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 6px 18px rgba(15, 23, 42, .12); cursor: zoom-in; }
-    .p-shot-cap { margin-top: 10px; font-size: .8rem; color: #64748b; line-height: 1.5; text-align: center; }
-    .p-shot-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
-    .p-shot-legend span { font-size: .78rem; font-weight: 800; color: #fff; padding: 4px 10px; border-radius: 999px; }
+    .p-shot-block { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
+      padding: 28px 32px 22px; margin-bottom: 2rem; text-align: center; }
+    .p-shot-block h3 { font-size: 1.3rem; font-weight: 800; color: #1e293b; margin-bottom: 12px; }
+    .p-shot { display: block; width: 100%; max-width: 1000px; height: auto; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 6px 18px rgba(15, 23, 42, .12); cursor: zoom-in; }
+    .p-shot-cap { margin-top: 12px; font-size: .85rem; color: #64748b; line-height: 1.5; text-align: center; }
+    .p-shot-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
+    .p-shot-legend span { font-size: .88rem; font-weight: 800; color: #fff; padding: 6px 14px; border-radius: 999px; }
+    .p-loc { border: 2px dashed; border-radius: 10px; padding: 16px 12px; text-align: center; font-size: .88rem; line-height: 1.6; }
+    .p-loc b { display: block; font-size: 1rem; margin-bottom: 4px; }
+    .c-plat-l { border-color: #d4a017; background: #fffbeb; color: #8a6d1a; }
+    .c-prem-l { border-color: #1c7ed6; background: #eff6ff; color: #1864ab; }
+    .c-prime-l { border-color: #2b8a3e; background: #ebfbee; color: #2b8a3e; }
+    .c-edu-l { border-color: #e8590c; background: #fff7ed; color: #9a3412; }
+    .p-shot-cell { vertical-align: middle !important; }
     .p-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: .9rem; font-weight: 800; flex: 0 0 auto; }
     .c-plat { background: #d4a017; } .c-prem { background: #1c7ed6; } .c-prime { background: #2b8a3e; } .c-edu { background: #e8590c; }
     .p-name, .p-price-main, .p-price-sub { white-space: nowrap; }
@@ -176,25 +186,31 @@
         <span>모든 상품은 부가세 별도이며, 게재 기간·노출 위치에 따라 가격이 달라집니다. 상품 선택 후 문의 사항을 등록하시면 담당자가 연락드려 상세 게재 일정을 안내합니다.</span>
       </div>
 
+      <!-- 메인 화면 광고 위치 (실제 화면 캡처 · 표 위에 크게) -->
+      <div class="p-shot-block">
+        <h3>메인 화면 광고 위치 한눈에 보기</h3>
+        <div class="p-shot-legend"><span class="c-plat">① 플래티넘 배너 · 최상단</span><span class="c-prem">② 프리미엄 배너 · 상단</span><span class="c-prime">③ 프라임 배너 · 상단</span></div>
+        <a href="images/product/main_banner_position.webp?v=2" target="_blank" rel="noopener" title="원본 크기로 보기">
+          <img class="p-shot" src="images/product/main_banner_position.webp?v=2" width="2400" height="2544"
+            alt="올공 메인 화면의 플래티넘·프리미엄·프라임 채용정보 배너 위치">
+        </a>
+        <p class="p-shot-cap">실제 올공(allgongin.com) 메인 화면입니다. 그림을 누르면 원본 크기로 볼 수 있습니다.</p>
+      </div>
+
       <div class="pricing-table-wrap">
         <table class="pricing-table">
           <thead>
             <tr>
-              <th style="width: 28%;">메인화면 광고위치</th>
-              <th style="width: 18%;">광고 상품명</th>
-              <th style="width: 33%;">서비스 내용</th>
-              <th style="width: 21%; text-align: right; padding-right: 2rem;">가격 / 신청</th>
+              <th style="width: 20%;">메인화면 광고위치</th>
+              <th style="width: 20%;">광고 상품명</th>
+              <th style="width: 38%;">서비스 내용</th>
+              <th style="width: 22%; text-align: right; padding-right: 2rem;">가격 / 신청</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="p-shot-cell" rowspan="3">
-                <a href="images/product/main_banner_position.webp" target="_blank" rel="noopener" title="크게 보기">
-                  <img class="p-shot" src="images/product/main_banner_position.webp" width="1000" height="810"
-                    alt="올공 메인 화면의 플래티넘·프리미엄·프라임 채용정보 배너 위치">
-                </a>
-                <div class="p-shot-legend"><span class="c-plat">① 플래티넘</span><span class="c-prem">② 프리미엄</span><span class="c-prime">③ 프라임</span></div>
-                <p class="p-shot-cap">실제 올공(allgongin.com) 메인 화면 — 그림을 누르면 크게 볼 수 있습니다.</p>
+              <td class="p-shot-cell">
+                <div class="p-loc c-plat-l"><b>① 메인 화면 최상단</b>'플래티넘 채용정보' 영역<br>+ 채용정보 메뉴 '플래티넘'</div>
               </td>
               <td>
                 <div class="p-title-wrap">
@@ -227,6 +243,9 @@
               </td>
             </tr>
             <tr>
+              <td class="p-shot-cell">
+                <div class="p-loc c-prem-l"><b>② 메인 화면 상단</b>'프리미엄 채용정보' 영역<br>+ 채용정보 메뉴 '프리미엄'</div>
+              </td>
               <td>
                 <div class="p-title-wrap">
                   <div class="p-name"><span class="p-num c-prem">2</span>프리미엄 배너 <span class="p-badge bg-orange">HOT</span></div>
@@ -257,6 +276,9 @@
               </td>
             </tr>
             <tr>
+              <td class="p-shot-cell">
+                <div class="p-loc c-prime-l"><b>③ 메인 화면 상단</b>'프라임 채용정보' 영역<br>+ 채용정보 메뉴 '프라임'</div>
+              </td>
               <td>
                 <div class="p-title-wrap">
                   <div class="p-name"><span class="p-num c-prime">3</span>프라임 배너 <span class="p-badge bg-blue">NEW</span></div>
@@ -289,7 +311,7 @@
 
             <tr>
               <td class="p-shot-cell">
-                <div class="p-edu-loc"><b>④ 메인 하단 · 교육 메뉴 상단</b>'공공기관 임직원 교육과정' 영역<br>+ '공공기관 교육' 메뉴 맨 앞</div>
+                <div class="p-loc c-edu-l"><b>④ 메인 화면 하단</b>'공공기관 임직원 교육과정' 영역<br>+ '공공기관 교육' 메뉴 맨 앞</div>
               </td>
               <td>
                 <div class="p-title-wrap">
