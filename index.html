@@ -4571,6 +4571,7 @@
               style="color: #666; font-weight:bold;">취업 이야기</a>
             -->
             <a href="#" onclick="showTvBoard(); return false;">올공TV</a>
+            <a href="#" onclick="showTalkBoard(); return false;">올공TALK</a>
           </div>
         </nav>
         <!-- 관리자 전용 통계 배너: 헤더 맨 오른쪽(상품신청 옆)에 표시 -->
@@ -5029,7 +5030,7 @@
           <!-- ===== 홈 '올공TV': 올공TV 게시판에 올린 최신 영상 6개 (영상이 없으면 통째로 숨김) ===== -->
           <style>
             #homeTv { margin: 1.6rem 0 2.6rem; }
-            #homeTv .htv-title { margin: 0 0 14px; font-size: 1.02rem; font-weight: 800; color: #343a40; }
+            #homeTv .htv-title, #homeTalk .htv-title { margin: 0 0 14px; font-size: 1.02rem; font-weight: 800; color: #343a40; }
             #homeTv .htv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 20px; }
             #homeTv .htv-card { display: block; text-decoration: none; color: inherit; cursor: pointer; }
             #homeTv .htv-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #f1f3f5; overflow: hidden; }
@@ -5041,6 +5042,11 @@
           <div id="homeTv" style="display:none;">
             <p class="htv-title">📺 올공TV</p>
             <div id="homeTvGrid" class="htv-grid"></div>
+          </div>
+          <!-- ===== 홈 '올공TALK': 최신글 8개(한 줄 4개 × 두 줄), 글이 없으면 숨김 ===== -->
+          <div id="homeTalk" style="display:none; margin: 0 0 2.6rem;">
+            <p class="htv-title">📰 올공TALK</p>
+            <div id="homeTalkGrid" class="tk-grid"></div>
           </div>
           <h2 class="section-title">실시간 추천 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">상품신청&gt;</a></h2>
           <!-- 자동 크롤링 추천 배너가 이 그리드 맨 앞에 삽입되고, 올공 광고 배너는 그 뒤에 남음 -->
@@ -6818,7 +6824,7 @@
             ['features', 'jobs', 'general-jobs', 'hibrain-jobs', 'edu-courses', 'chatroom-section',
              'story-board-section', 'detail-section', 'story-detail-section', 'news-section', 'news-detail-section',
              'contest-section', 'contest-detail-section', 'board-section', 'user-manage-section',
-             'edu-board-section', 'calendar-board-section', 'recruit-calendar', 'inst-intro-section', 'mall-section'].forEach(function (id) {
+             'edu-board-section', 'calendar-board-section', 'recruit-calendar', 'inst-intro-section', 'mall-section', 'talk-section'].forEach(function (id) {
               var el = document.getElementById(id); if (el) el.style.display = 'none';
             });
             document.getElementById('tv-section').style.display = 'block';
@@ -7000,6 +7006,286 @@
           var tries = 0;
           (function tryWrap() { if (wrapAll() > 0 && tries++ < 40) setTimeout(tryWrap, 500); })();
           window.renderHomeTv(); // 홈 '올공TV' 영역 채우기
+        })();
+      </script>
+
+      <!-- ===== 올공TALK: 관리자가 배너 이미지·제목·본문을 올리는 취업 아티클 게시판 ===== -->
+      <!--  데이터: Firestore 'talk_posts' (읽기: 누구나 / 쓰기: 관리자) -->
+      <div id="talk-section" style="display:none; width:100%;">
+        <style>
+          #talk-section .container { padding-top: 2.6rem !important; padding-bottom: 3rem; }
+          #talk-section .tk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            border-bottom: 3px solid #2c3e50; padding-bottom: 12px; margin-bottom: 1.6rem; }
+          #talk-section .tk-title { font-size: 1.7rem; font-weight: 800; color: #2c3e50; margin: 0; }
+          #talk-section .tk-sub { font-size: .95rem; color: #868e96; margin-left: 14px; font-weight: 500; }
+          #talk-section .tk-btn { border: none; border-radius: 999px; padding: 9px 18px; font-size: .9rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+          #talk-section .tk-btn.dark { background: #212529; color: #fff; }
+          #talk-section .tk-btn.line { background: #fff; color: #343a40; border: 1px solid #ced4da; }
+          #talk-section .tk-btn.red { background: #fff; color: #e03131; border: 1px solid #ffc9c9; }
+          .tk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 22px; }
+          .tk-card { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+          .tk-thumb { width: 100%; aspect-ratio: 3 / 2; background: #f1f3f5; overflow: hidden; }
+          .tk-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+          .tk-card:hover .tk-thumb img { transform: scale(1.03); }
+          .tk-card-title { margin: 14px 0 0; font-size: 1.05rem; font-weight: 700; color: #212529; line-height: 1.55;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+          .tk-card-ex { margin: 8px 0 0; font-size: .9rem; color: #adb5bd; line-height: 1.65;
+            display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+          #talk-section .tk-empty { padding: 4rem 1rem; text-align: center; color: #adb5bd; font-size: 1rem; }
+          #talk-section .tk-more { display: block; margin: 2.4rem auto 0; }
+          /* 글 화면 */
+          #talk-section .tk-article { max-width: 860px; margin: 0 auto; }
+          #talk-section .tk-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+          #talk-section .tk-a-title { font-size: 1.7rem; font-weight: 800; color: #212529; line-height: 1.45; margin: 0 0 10px; }
+          #talk-section .tk-a-date { font-size: .88rem; color: #adb5bd; margin-bottom: 22px; }
+          #talk-section .tk-a-img { display: block; width: 100%; height: auto; border-radius: 10px; margin-bottom: 26px; }
+          #talk-section .tk-a-body { font-size: 1.04rem; color: #343a40; line-height: 1.95; white-space: pre-wrap; word-break: break-word; }
+          #talk-section .tk-related { margin-top: 3.4rem; border-top: 1px solid #e9ecef; padding-top: 2rem; }
+          #talk-section .tk-related-title { font-size: 1.02rem; font-weight: 800; color: #343a40; margin: 0 0 16px; }
+        </style>
+        <div class="container" style="max-width:1400px; margin:0 auto;">
+          <div id="talkListView">
+            <div class="tk-head">
+              <h1 class="tk-title">📰 올공TALK<span class="tk-sub">취업 준비를 위한 추천 아티클</span></h1>
+              <button type="button" class="tk-btn dark" id="talkAddBtn" style="display:none;" onclick="openTalkModal()">+ 글쓰기</button>
+            </div>
+            <div id="talkGrid" class="tk-grid"></div>
+            <div id="talkEmpty" class="tk-empty" style="display:none;"></div>
+            <button type="button" class="tk-btn line tk-more" id="talkMoreBtn" style="display:none;" onclick="talkShowMore()">아티클 더 보기</button>
+          </div>
+          <div id="talkDetailView" style="display:none;">
+            <div class="tk-article">
+              <div class="tk-actions">
+                <button type="button" class="tk-btn line" onclick="showTalkBoard()">← 목록으로</button>
+                <span id="talkAdminActions" style="display:none; gap:8px;">
+                  <button type="button" class="tk-btn line" onclick="openTalkModal(window.__talkCurrentId)">수정</button>
+                  <button type="button" class="tk-btn red" onclick="deleteTalkPost(window.__talkCurrentId)">삭제</button>
+                </span>
+              </div>
+              <h2 id="talkATitle" class="tk-a-title"></h2>
+              <div id="talkADate" class="tk-a-date"></div>
+              <img id="talkAImg" class="tk-a-img" alt="">
+              <div id="talkABody" class="tk-a-body"></div>
+            </div>
+            <div class="tk-related" id="talkRelatedBox">
+              <p class="tk-related-title">📰 다른 아티클</p>
+              <div id="talkRelated" class="tk-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 올공TALK 글쓰기/수정 (관리자) -->
+      <div id="talkModal" class="modal">
+        <div class="modal-content">
+          <h2 id="talkModalTitle">📰 올공TALK 글쓰기</h2>
+          <form onsubmit="saveTalkPost(event)">
+            <input type="hidden" id="talk_edit_id">
+            <div class="form-group">
+              <label>제목 *</label>
+              <input type="text" id="talk_title" required maxlength="150" placeholder="예: 면접관의 평가표에는 '열정'이라는 칸이 없다">
+            </div>
+            <div class="form-group">
+              <label>배너 이미지 *</label>
+              <input type="file" id="talk_img_file" accept="image/*">
+              <small id="talk_img_note" style="display:block; color:#868e96; margin-top:4px;">목록·홈 화면에 나오는 대표 이미지입니다. (가로형 3:2 권장, 예: 1200×800)</small>
+            </div>
+            <div class="form-group">
+              <label>본문 *</label>
+              <textarea id="talk_body" rows="14" required placeholder="본문을 자유롭게 작성하세요. 줄바꿈도 그대로 표시됩니다." style="resize:vertical;"></textarea>
+            </div>
+            <button type="submit" class="btn-submit" id="talkSubmitBtn">등록</button>
+            <button type="button" class="btn-cancel" onclick="closeTalkModal()">취소</button>
+          </form>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var FS = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents';
+          var PAGE = 12;
+          var RULE_HELP = "\n\n[처음 한 번만] Firebase 콘솔 → Firestore Database → 규칙에 아래를 추가 후 게시해 주세요:\n\n"
+            + "match /talk_posts/{docId} {\n  allow read: if true;\n  allow write: if request.auth != null && (\n"
+            + "    request.auth.token.email == 'ilovetruman@gmail.com'\n"
+            + "    || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');\n}";
+          var posts = [], shown = PAGE, loaded = false, loadErr = '';
+
+          function esc(s) { var d = document.createElement('div'); d.textContent = (s == null ? '' : String(s)); return d.innerHTML.replace(/"/g, '&quot;'); }
+          function isAdm() {
+            try { return window.currentUserRole === 'admin' || (window.auth && window.auth.currentUser && window.auth.currentUser.email === 'ilovetruman@gmail.com'); }
+            catch (e) { return false; }
+          }
+          function excerpt(t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 160); }
+          function cardHtml(v) {
+            return '<a class="tk-card" href="#talk-' + esc(v.id) + '" onclick="openTalkPost(\'' + esc(v.id) + '\'); return false;">'
+              + '<div class="tk-thumb"><img loading="lazy" decoding="async" src="' + esc(v.imageUrl || './올공 CI.png') + '" alt=""></div>'
+              + '<p class="tk-card-title">' + esc(v.title) + '</p>'
+              + '<p class="tk-card-ex">' + esc(excerpt(v.body)) + '</p></a>';
+          }
+          window.__talkCardHtml = cardHtml;
+          function hideOthers() {
+            var tb = document.getElementById('topAdBannerRow'); if (tb) tb.style.display = 'none';
+            document.querySelectorAll('.content-with-sidebar-wrapper').forEach(function (el) { el.classList.add('full-width-wrapper'); });
+            ['features', 'jobs', 'general-jobs', 'hibrain-jobs', 'edu-courses', 'chatroom-section',
+             'story-board-section', 'detail-section', 'story-detail-section', 'news-section', 'news-detail-section',
+             'contest-section', 'contest-detail-section', 'board-section', 'user-manage-section',
+             'edu-board-section', 'calendar-board-section', 'recruit-calendar', 'inst-intro-section', 'mall-section', 'tv-section'].forEach(function (id) {
+              var el = document.getElementById(id); if (el) el.style.display = 'none';
+            });
+            var tp = document.getElementById('tvPlayer'); if (tp) tp.innerHTML = ''; // 올공TV 재생 중이면 정지
+            document.getElementById('talk-section').style.display = 'block';
+          }
+          async function load(force) {
+            if (loaded && !force) return;
+            try {
+              var res = await fetch(FS + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'talk_posts' }], limit: 1000 } }) });
+              if (!res.ok) throw new Error(res.status === 403 ? 'rule' : 'HTTP ' + res.status);
+              var rows = await res.json(), arr = [];
+              (rows || []).forEach(function (r) {
+                if (!r.document) return;
+                var f = r.document.fields || {}, n = r.document.name;
+                var sv = function (k) { return f[k] && f[k].stringValue ? f[k].stringValue : ''; };
+                arr.push({ id: n.substring(n.lastIndexOf('/') + 1), title: sv('title'), imageUrl: sv('imageUrl'), body: sv('body'),
+                  ms: (f.createdAt && f.createdAt.timestampValue ? Date.parse(f.createdAt.timestampValue) : 0) || Date.parse(r.document.createTime) || 0 });
+              });
+              arr.sort(function (a, b) { return b.ms - a.ms; }); // 최신글 순
+              posts = arr; loaded = true; loadErr = '';
+            } catch (e) { loadErr = e.message === 'rule' ? 'rule' : 'net'; }
+          }
+          function renderList() {
+            var grid = document.getElementById('talkGrid'), empty = document.getElementById('talkEmpty'), more = document.getElementById('talkMoreBtn');
+            document.getElementById('talkAddBtn').style.display = isAdm() ? '' : 'none';
+            if (!posts.length) {
+              grid.innerHTML = '';
+              empty.style.display = 'block';
+              empty.textContent = loadErr === 'rule' ? (isAdm() ? '올공TALK를 켜려면 Firebase 규칙 추가가 필요합니다. (글쓰기를 눌러 보면 안내가 나옵니다)' : '올공TALK를 준비 중입니다.')
+                : loadErr ? '글을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+                : (isAdm() ? '아직 등록된 글이 없습니다. 오른쪽 위 \'+ 글쓰기\'로 첫 글을 올려 보세요.' : '곧 새로운 아티클이 올라옵니다.');
+              more.style.display = 'none';
+              return;
+            }
+            empty.style.display = 'none';
+            grid.innerHTML = posts.slice(0, shown).map(cardHtml).join('');
+            more.style.display = posts.length > shown ? 'block' : 'none';
+          }
+          window.talkShowMore = function () { shown += PAGE; renderList(); };
+          // 홈(올공TV 아래) 최신글 8개 = 한 줄 4개 × 두 줄
+          window.renderHomeTalk = async function (force) {
+            await load(force);
+            var box = document.getElementById('homeTalk'), grid = document.getElementById('homeTalkGrid');
+            if (!box || !grid) return;
+            if (!posts.length) { box.style.display = 'none'; grid.innerHTML = ''; return; }
+            grid.innerHTML = posts.slice(0, 8).map(cardHtml).join('');
+            box.style.display = 'block';
+          };
+
+          window.showTalkBoard = async function (skipHistory) {
+            hideOthers();
+            document.getElementById('talkDetailView').style.display = 'none';
+            document.getElementById('talkListView').style.display = 'block';
+            if (!skipHistory) { try { history.pushState({ section: 'talk' }, '', '#talk'); } catch (e) { } }
+            window.scrollTo(0, 0);
+            if (!loaded) document.getElementById('talkGrid').innerHTML = '<div class="tk-empty" style="grid-column:1/-1;">불러오는 중...</div>';
+            await load();
+            renderList();
+          };
+          window.openTalkPost = async function (id, skipHistory) {
+            hideOthers();
+            await load();
+            var v = null; posts.forEach(function (x) { if (x.id === id) v = x; });
+            if (!v) { window.showTalkBoard(true); return; }
+            window.__talkCurrentId = id;
+            document.getElementById('talkListView').style.display = 'none';
+            document.getElementById('talkDetailView').style.display = 'block';
+            document.getElementById('talkATitle').textContent = v.title;
+            document.getElementById('talkADate').textContent = v.ms ? new Date(v.ms).toLocaleDateString('ko-KR') : '';
+            var img = document.getElementById('talkAImg');
+            if (v.imageUrl) { img.src = v.imageUrl; img.style.display = 'block'; } else img.style.display = 'none';
+            document.getElementById('talkABody').textContent = v.body || '';
+            document.getElementById('talkAdminActions').style.display = isAdm() ? 'inline-flex' : 'none';
+            var rel = posts.filter(function (x) { return x.id !== id; }).slice(0, 4);
+            document.getElementById('talkRelated').innerHTML = rel.map(cardHtml).join('');
+            document.getElementById('talkRelatedBox').style.display = rel.length ? '' : 'none';
+            if (!skipHistory) { try { history.pushState({ section: 'talk-detail', talkId: id }, '', '#talk-' + id); } catch (e) { } }
+            window.scrollTo(0, 0);
+          };
+
+          // ── 관리자: 글쓰기 / 수정 / 삭제 ──
+          window.openTalkModal = function (editId) {
+            if (!isAdm()) { alert('관리자만 글을 쓸 수 있습니다.'); return; }
+            var v = null; if (editId) posts.forEach(function (x) { if (x.id === editId) v = x; });
+            document.getElementById('talkModalTitle').textContent = v ? '📰 올공TALK 글 수정' : '📰 올공TALK 글쓰기';
+            document.getElementById('talkSubmitBtn').textContent = v ? '수정' : '등록';
+            document.getElementById('talk_edit_id').value = v ? v.id : '';
+            document.getElementById('talk_title').value = v ? v.title : '';
+            document.getElementById('talk_body').value = v ? v.body : '';
+            document.getElementById('talk_img_file').value = '';
+            document.getElementById('talk_img_note').textContent = (v && v.imageUrl) ? '※ 기존 이미지 있음 (새 파일을 올리면 교체)'
+              : '목록·홈 화면에 나오는 대표 이미지입니다. (가로형 3:2 권장, 예: 1200×800)';
+            document.getElementById('talkModal').style.display = 'block';
+          };
+          window.closeTalkModal = function () { document.getElementById('talkModal').style.display = 'none'; };
+          window.saveTalkPost = async function (e) {
+            e.preventDefault();
+            if (!isAdm()) { alert('관리자 권한이 필요합니다.'); return; }
+            var editId = document.getElementById('talk_edit_id').value;
+            var title = document.getElementById('talk_title').value.trim();
+            var body = document.getElementById('talk_body').value.trim();
+            var f = document.getElementById('talk_img_file').files[0];
+            var old = null; if (editId) posts.forEach(function (x) { if (x.id === editId) old = x; });
+            if (!title || !body) { alert('제목과 본문을 입력해 주세요.'); return; }
+            if (!f && !(old && old.imageUrl)) { alert('배너 이미지를 올려 주세요.'); return; }
+            var btn = document.getElementById('talkSubmitBtn'), label = btn.textContent;
+            btn.disabled = true; btn.textContent = '저장 중...';
+            try {
+              var data = { title: title, body: body, imageUrl: old ? (old.imageUrl || '') : '', updatedAt: window.Timestamp.now() };
+              if (f) data.imageUrl = await window.uploadFile(f, 'talk_images');
+              var newId = editId;
+              if (editId) await window.updateDoc(window.doc(window.db, 'talk_posts', editId), data);
+              else { data.createdAt = window.Timestamp.now(); var ref = await window.addDoc(window.collection(window.db, 'talk_posts'), data); newId = ref && ref.id; }
+              window.closeTalkModal();
+              await load(true);
+              window.renderHomeTalk();
+              alert(editId ? '✅ 수정되었습니다.' : '✅ 글이 등록되었습니다.');
+              if (newId) window.openTalkPost(newId); else window.showTalkBoard();
+            } catch (err) {
+              console.error('올공TALK 저장 실패:', err);
+              alert('저장 실패: ' + (err && err.message ? err.message : err) + (/permission/i.test(String(err && err.message)) ? RULE_HELP : ''));
+            } finally { btn.disabled = false; btn.textContent = label; }
+          };
+          window.deleteTalkPost = async function (id) {
+            if (!isAdm() || !id) return;
+            if (!confirm('이 글을 삭제할까요? 되돌릴 수 없습니다.')) return;
+            try {
+              await window.deleteDoc(window.doc(window.db, 'talk_posts', id));
+              await load(true);
+              window.renderHomeTalk();
+              alert('✅ 삭제되었습니다.');
+              window.showTalkBoard();
+            } catch (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err) + (/permission/i.test(String(err && err.message)) ? RULE_HELP : '')); }
+          };
+
+          // 다른 메뉴로 이동하면 올공TALK 화면 숨김 (기존 함수는 감싸기만)
+          var WRAP = ['goHome', 'showBoard', 'showCalendarBoard', 'showEduBoard', 'showNewsBoard', 'showContestBoard',
+                      'showStoryBoard', 'showUserManagement', 'showInstIntroBoard', 'showMallBoard', 'showTvBoard', 'openTvVideo'];
+          function wrapAll() {
+            var remaining = 0;
+            WRAP.forEach(function (fn) {
+              var orig = window[fn];
+              if (typeof orig !== 'function') { remaining++; return; }
+              if (orig.__talkWrapped) return;
+              var w = function () {
+                var s = document.getElementById('talk-section'); if (s) s.style.display = 'none';
+                return orig.apply(this, arguments);
+              };
+              w.__talkWrapped = true;
+              window[fn] = w;
+            });
+            return remaining;
+          }
+          var tries = 0;
+          (function tryWrap() { if (wrapAll() > 0 && tries++ < 40) setTimeout(tryWrap, 500); })();
+          window.renderHomeTalk(); // 홈 '올공TALK' 영역 채우기
         })();
       </script>
 
@@ -13037,6 +13323,13 @@ function initCarousel(carouselContainer) {
       } else if (hash === '#tv') {
         if (typeof window.showTvBoard === 'function') window.showTvBoard(true);
         history.replaceState({ section: 'tv' }, '', hash);
+      } else if (hash === '#talk') {
+        if (typeof window.showTalkBoard === 'function') window.showTalkBoard(true);
+        history.replaceState({ section: 'talk' }, '', hash);
+      } else if (hash.startsWith('#talk-')) {
+        var talkId = hash.slice(6);
+        if (typeof window.openTalkPost === 'function') window.openTalkPost(talkId, true);
+        history.replaceState({ section: 'talk-detail', talkId: talkId }, '', hash);
       } else if (hash.startsWith('#tv-')) {
         var tvId = hash.slice(4);
         if (typeof window.openTvVideo === 'function') window.openTvVideo(tvId, true);
@@ -13117,6 +13410,10 @@ function initCarousel(carouselContainer) {
         if (typeof window.showMallBoard === 'function') window.showMallBoard(true);
       } else if (state.section === 'tv') {
         if (typeof window.showTvBoard === 'function') window.showTvBoard(true);
+      } else if (state.section === 'talk') {
+        if (typeof window.showTalkBoard === 'function') window.showTalkBoard(true);
+      } else if (state.section === 'talk-detail') {
+        if (typeof window.openTalkPost === 'function') window.openTalkPost(state.talkId, true);
       } else if (state.section === 'tv-detail') {
         if (typeof window.openTvVideo === 'function') window.openTvVideo(state.tvId, true);
       } else {
@@ -15893,6 +16190,14 @@ function initCarousel(carouselContainer) {
   html.mobile-view #tv-section .tv-related .tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.mobile-view #homeTv .htv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
   html.mobile-view #homeTv .htv-card-title { font-size: .86rem; margin-top: 8px; }
+  /* 올공TALK (모바일): 2열 */
+  html.mobile-view .tk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 22px 10px !important; }
+  html.mobile-view .tk-card-title { font-size: .9rem; margin-top: 8px; }
+  html.mobile-view .tk-card-ex { font-size: .78rem; -webkit-line-clamp: 3; }
+  html.mobile-view #talk-section .container { padding: 1.2rem 12px 2rem !important; }
+  html.mobile-view #talk-section .tk-title { font-size: 1.25rem; }
+  html.mobile-view #talk-section .tk-sub { display: block; margin: 4px 0 0; font-size: .8rem; }
+  html.mobile-view #talk-section .tk-a-title { font-size: 1.2rem; }
   html.mobile-view #inst-intro-section .container { padding: 1rem 12px 2rem 12px !important; }
 
   /* ---------- 9. 실시간 채팅방: 3열 → 1열 ---------- */
