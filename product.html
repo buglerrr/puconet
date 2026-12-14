@@ -148,6 +148,10 @@
     .p-shot-cap { margin-top: 12px; font-size: .85rem; color: #64748b; line-height: 1.5; text-align: center; }
     .p-shot-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 16px; }
     .p-shot-legend span { font-size: .88rem; font-weight: 800; color: #fff; padding: 6px 14px; border-radius: 999px; }
+    #shotView { display: none; position: fixed; inset: 0; z-index: 200000; background: rgba(15, 23, 42, .88); overflow-y: auto; cursor: zoom-out; padding: 56px 20px 40px; }
+    #shotView img { display: block; width: 100%; max-width: 1200px; height: auto; margin: 0 auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(0, 0, 0, .5); }
+    #shotView .shot-view-hint { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; color: #fff; font-size: .95rem; font-weight: 700;
+      background: rgba(0, 0, 0, .55); padding: 7px 16px; border-radius: 999px; pointer-events: none; }
     .p-loc { border: 2px dashed; border-radius: 10px; padding: 16px 12px; text-align: center; font-size: .88rem; line-height: 1.6; }
     .p-loc b { display: block; font-size: 1rem; margin-bottom: 4px; }
     .c-plat-l { border-color: #d4a017; background: #fffbeb; color: #8a6d1a; }
@@ -190,12 +194,30 @@
       <div class="p-shot-block">
         <h3>메인 화면 광고 위치 한눈에 보기</h3>
         <div class="p-shot-legend"><span class="c-plat">① 플래티넘 배너 · 최상단</span><span class="c-prem">② 프리미엄 배너 · 상단</span><span class="c-prime">③ 프라임 배너 · 상단</span></div>
-        <a href="images/product/main_banner_position.webp?v=2" target="_blank" rel="noopener" title="원본 크기로 보기">
+        <a href="images/product/main_banner_position.webp?v=2" target="_blank" rel="noopener" title="크게 보기" onclick="return openShotView();">
           <img class="p-shot" src="images/product/main_banner_position.webp?v=2" width="2400" height="2544"
             alt="올공 메인 화면의 플래티넘·프리미엄·프라임 채용정보 배너 위치">
         </a>
-        <p class="p-shot-cap">실제 올공(allgongin.com) 메인 화면입니다. 그림을 누르면 원본 크기로 볼 수 있습니다.</p>
+        <p class="p-shot-cap">실제 올공(allgongin.com) 메인 화면입니다. 그림을 누르면 크게 볼 수 있습니다.</p>
       </div>
+      <!-- 그림 크게 보기: 같은 화면 위에 띄우고, 아무 곳이나 누르면(또는 Esc) 닫힘 -->
+      <div id="shotView" onclick="closeShotView()" title="아무 곳이나 누르면 닫힙니다">
+        <p class="shot-view-hint">아무 곳이나 누르면 닫힙니다 ✕</p>
+        <img src="images/product/main_banner_position.webp?v=2" alt="올공 메인 화면 광고 위치 (크게 보기)">
+      </div>
+      <script>
+        function openShotView() {
+          var v = document.getElementById('shotView');
+          v.style.display = 'block'; v.scrollTop = 0;
+          document.body.style.overflow = 'hidden';
+          return false; // 새 창으로 열지 않음
+        }
+        function closeShotView() {
+          document.getElementById('shotView').style.display = 'none';
+          document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeShotView(); });
+      </script>
 
       <div class="pricing-table-wrap">
         <table class="pricing-table">
