@@ -7214,6 +7214,71 @@
         </div>
       </div>
     </aside>
+    <script>
+      // ===== '공모전 소식'에 등록한 공모전 → 홈 오른쪽 '공모전정보' 배너로 자동 표출 =====
+      //  - 최근 등록한 공모전이 맨 위, 기존(직접 넣어둔) 배너는 그 아래
+      //  - 오른쪽 배너는 최대 10개까지만 표시 (넘치는 기존 배너는 숨김 — '공모전 소식' 게시판에는 계속 나옴)
+      //  - 포스터 이미지가 없는 공모전은 배너로 만들 수 없어 제외
+      //  - 배너 클릭 → 올공 '공모전 소식'의 해당 공모전 상세 화면
+      (function () {
+        var MAX = 10;
+        var FS = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents:runQuery';
+        function ul() { return document.querySelector('.research-sidebar .bannerSection.research .bannerBody ul'); }
+        function escA(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+        function apply(items) {
+          var list = ul(); if (!list) return;
+          list.querySelectorAll('li[data-contest-id]').forEach(function (li) { li.remove(); });
+          var first = list.firstElementChild;
+          items.slice(0, MAX).forEach(function (c) {
+            var li = document.createElement('li');
+            li.className = 'bannerList';
+            li.setAttribute('data-contest-id', c.id);
+            li.innerHTML = '<a href="#contest-detail-' + escA(c.id) + '" onclick="openSidebarContest(\'' + escA(c.id).replace(/'/g, '') + '\'); return false;">'
+              + '<img loading="lazy" decoding="async" alt="' + escA(c.title || '공모전') + '" src="' + escA(c.imageUrl) + '"></a>';
+            list.insertBefore(li, first);
+          });
+          // 전체 10개 제한: 자동 배너(최신순) 먼저, 남는 자리만큼 기존 배너 표시
+          var n = 0;
+          Array.prototype.forEach.call(list.children, function (li) {
+            if (!li.classList.contains('bannerList')) return;
+            n++; li.style.display = n <= MAX ? '' : 'none';
+          });
+        }
+        function ms(f) { return f && f.timestampValue ? Date.parse(f.timestampValue) : 0; }
+        window.refreshSidebarContests = async function () {
+          try {
+            var res = await fetch(FS, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'contests' }], limit: 500 } }) });
+            if (!res.ok) return;
+            var rows = await res.json(), items = [];
+            (rows || []).forEach(function (r) {
+              if (!r.document) return;
+              var f = r.document.fields || {}, n = r.document.name;
+              var img = f.imageUrl && f.imageUrl.stringValue;
+              if (!img || !/^https?:\/\//.test(img)) return;
+              items.push({ id: n.substring(n.lastIndexOf('/') + 1), title: f.title && f.title.stringValue, imageUrl: img,
+                t: ms(f.createdAt) || Date.parse(r.document.createTime) || 0 });
+            });
+            items.sort(function (a, b) { return b.t - a.t; }); // 최근 등록 순
+            apply(items);
+          } catch (e) { /* 실패 시 기존 배너만 그대로 */ }
+        };
+        window.openSidebarContest = function (id) {
+          if (typeof window.showContestBoard !== 'function') { location.hash = '#contest-detail-' + id; return; }
+          Promise.resolve(window.showContestBoard()).then(function () {
+            var tries = 0;
+            (function open() {
+              if (typeof window.viewContestDetail === 'function') {
+                var p = window.viewContestDetail(id);
+                if (document.getElementById('contest-detail-section') && document.getElementById('contest-detail-section').style.display === 'block') return p;
+              }
+              if (++tries < 40) setTimeout(open, 150);
+            })();
+          });
+        };
+        window.refreshSidebarContests();
+      })();
+    </script>
 
     <!-- 레이아웃 래퍼 끝 -->
   </div>
@@ -10367,7 +10432,7 @@ function displayStoriesForPage(page) {
     function getSidebarContestBanners() {
       const out = [];
       try {
-        document.querySelectorAll('.research-sidebar .bannerSection.research .bannerList').forEach(function (li, i) {
+        document.querySelectorAll('.research-sidebar .bannerSection.research .bannerList:not([data-contest-id])').forEach(function (li, i) {
           const a = li.querySelector('a');
           const img = li.querySelector('img');
           if (!a || !img) return;
@@ -10638,6 +10703,7 @@ function displayStoriesForPage(page) {
           alert('✅ 공모전이 등록되었습니다.');
         }
         _contestCache = null;
+        try { if (window.refreshSidebarContests) window.refreshSidebarContests(); } catch (e2) { /* 무시 */ }
         closeContestModal();
         if (editId && document.getElementById('contest-detail-section').style.display !== 'none') {
           await loadContests();
@@ -10658,6 +10724,7 @@ function displayStoriesForPage(page) {
       try {
         await window.deleteDoc(window.doc(window.db, 'contests', currentContestId));
         _contestCache = null;
+        try { if (window.refreshSidebarContests) window.refreshSidebarContests(); } catch (e2) { /* 무시 */ }
         alert('✅ 삭제되었습니다.');
         backToContestList();
         contestCurrentPage = 1;
