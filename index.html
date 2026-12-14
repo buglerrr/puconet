@@ -4107,9 +4107,11 @@
     .news-pagination {
       display: flex;
       justify-content: center;
+      flex-wrap: wrap;
       gap: 4px;
       padding: 30px 0;
     }
+    .news-pagination button.nav { padding: 8px 12px; color: #555; }
 
     .news-pagination button {
       border: 1px solid #ddd;
@@ -6868,6 +6870,8 @@
             <div id="newsEmpty" class="news-empty" style="display:none;">📭 등록된 뉴스가 없습니다.</div>
             <!-- 동적 기사 목록 -->
             <div id="newsListBody"></div>
+            <!-- 페이지네이션 (기사 목록 박스 바로 아래, 10개씩 묶어서 표시) -->
+            <div class="news-pagination" id="newsPagination" style="display:none;"></div>
           </div>
 
           <!-- 오른쪽: 사이드바 -->
@@ -6908,8 +6912,6 @@
           </div>
         </div>
 
-        <!-- 페이지네이션 -->
-        <div class="news-pagination" id="newsPagination" style="display:none;"></div>
       </div>
       <!-- ========== /공공기관 뉴스 섹션 끝 ========== -->
 
@@ -10104,25 +10106,24 @@ function displayStoriesForPage(page) {
       container.style.display = 'flex';
       container.innerHTML = '';
 
-      const prevBtn = document.createElement('button');
-      prevBtn.textContent = '‹';
-      prevBtn.disabled = newsCurrentPage === 1;
-      prevBtn.onclick = () => goToNewsPage(newsCurrentPage - 1);
-      container.appendChild(prevBtn);
-
-      for (let i = 1; i <= totalPages; i++) {
+      // 번호는 10개 단위 묶음만 표시 (1~10, 11~20 …) — '이전'/'다음'은 앞/뒤 묶음으로 이동
+      const GROUP = 10;
+      const groupStart = Math.floor((newsCurrentPage - 1) / GROUP) * GROUP + 1;
+      const groupEnd = Math.min(groupStart + GROUP - 1, totalPages);
+      const addBtn = (label, page, opts) => {
         const btn = document.createElement('button');
-        btn.textContent = i;
-        if (i === newsCurrentPage) btn.className = 'active';
-        btn.onclick = () => goToNewsPage(i);
+        btn.textContent = label;
+        if (opts && opts.cls) btn.className = opts.cls;
+        if (opts && opts.title) btn.title = opts.title;
+        btn.disabled = !!(opts && opts.disabled);
+        btn.onclick = () => goToNewsPage(page);
         container.appendChild(btn);
-      }
-
-      const nextBtn = document.createElement('button');
-      nextBtn.textContent = '›';
-      nextBtn.disabled = newsCurrentPage === totalPages;
-      nextBtn.onclick = () => goToNewsPage(newsCurrentPage + 1);
-      container.appendChild(nextBtn);
+      };
+      addBtn('« 처음', 1, { cls: 'nav', disabled: groupStart === 1, title: '첫 페이지' });
+      addBtn('‹ 이전', groupStart - 1, { cls: 'nav', disabled: groupStart === 1, title: '이전 ' + GROUP + '페이지' });
+      for (let i = groupStart; i <= groupEnd; i++) addBtn(String(i), i, { cls: i === newsCurrentPage ? 'active' : '' });
+      addBtn('다음 ›', groupEnd + 1, { cls: 'nav', disabled: groupEnd >= totalPages, title: '다음 ' + GROUP + '페이지' });
+      addBtn('끝 »', totalPages, { cls: 'nav', disabled: groupEnd >= totalPages, title: '마지막 페이지 (' + totalPages + ')' });
     }
 
     function goToNewsPage(page) {
