@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=1300">
   <title>올공(ALLGONG) - 상품신청 안내</title>
   <meta name="description"
-    content="올공(ALLGONG) 배너 광고 상품 신청 — 플래티넘·골드·실버·교육과정 배너의 가격과 게재 위치 안내, 1:1 광고 문의.">
+    content="올공(ALLGONG) 배너 광고 상품 신청 — 메인 화면 플래티넘·프리미엄·프라임 채용정보 배너와 교육과정 배너의 게재 위치·서비스·가격 안내, 1:1 광고 문의.">
   <link rel="canonical" href="https://www.allgongin.com/product.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="올공(ALLGONG)">
@@ -138,6 +138,23 @@
     }
     .p-contact-btn:hover { box-shadow: 0 6px 16px rgba(0,0,0,0.18); transform: translateY(-1px); }
 
+    /* === 메인화면 광고위치(실제 화면 캡처) === */
+    .p-shot-cell { vertical-align: top !important; background: #f8fafc; }
+    .pricing-table tr:hover td.p-shot-cell { background: #f8fafc; }
+    .p-shot { display: block; width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 6px 18px rgba(15, 23, 42, .12); cursor: zoom-in; }
+    .p-shot-cap { margin-top: 10px; font-size: .8rem; color: #64748b; line-height: 1.5; text-align: center; }
+    .p-shot-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+    .p-shot-legend span { font-size: .78rem; font-weight: 800; color: #fff; padding: 4px 10px; border-radius: 999px; }
+    .p-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: .9rem; font-weight: 800; flex: 0 0 auto; }
+    .c-plat { background: #d4a017; } .c-prem { background: #1c7ed6; } .c-prime { background: #2b8a3e; } .c-edu { background: #e8590c; }
+    .p-name, .p-price-main, .p-price-sub { white-space: nowrap; }
+    .p-title-wrap { min-width: 0 !important; }
+    .p-price-wrap { min-width: 0 !important; }
+    .p-price-main { font-size: 1.38rem !important; }
+    .p-where { font-size: .85rem; color: #475569; margin-top: 6px; line-height: 1.5; }
+    .p-edu-loc { border: 2px dashed #e8590c; border-radius: 10px; padding: 16px 14px; text-align: center; color: #9a3412; background: #fff7ed; font-size: .9rem; line-height: 1.6; }
+    .p-edu-loc b { display: block; font-size: 1rem; margin-bottom: 4px; }
+
     /* 반응형 동작 제거: 화면 크기와 무관하게 항상 동일한 레이아웃 고정 */
   </style>
 </head>
@@ -148,6 +165,7 @@
       
       <div class="pricing-header">
         <h2>공공기관 채용/교육 홍보 상품 안내</h2>
+        <p>메인 화면 <span class="highlight">최상단부터 플래티넘 → 프리미엄 → 프라임</span> 순서로, 방문자가 가장 먼저 보는 자리에 기관 채용공고를 노출합니다.</p>
         <p>공공기관 채용정보의 대표 플랫폼, <span class="highlight">올공(allgongin)</span>에서 채용 효과를 극대화하세요.</p>
         <p>전국 <span class="highlight">1000여 개</span> 공공기관 채용공고를 한곳에 모은 올공, 채용 담당자와 구직자가 매일 찾는 채널입니다.</p>
       </div>
@@ -162,37 +180,37 @@
         <table class="pricing-table">
           <thead>
             <tr>
-              <th style="width: 15%;">메인화면 위치</th>
-              <th style="width: 25%;">상품명</th>
-              <th style="width: 35%;">서비스 내용</th>
-              <th style="width: 25%; text-align: right; padding-right: 2rem;">가격 / 신청</th>
+              <th style="width: 28%;">메인화면 광고위치</th>
+              <th style="width: 18%;">광고 상품명</th>
+              <th style="width: 33%;">서비스 내용</th>
+              <th style="width: 21%; text-align: right; padding-right: 2rem;">가격 / 신청</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td style="text-align: center;">
-                <div class="p-location-map map-premium">
-                  <div class="p-map-header"></div>
-                  <div class="p-map-body">
-                    <div class="p-map-block block-1" style="height: 25px;"></div>
-                    <div class="p-map-block block-2"></div>
-                    <div class="p-map-block block-3"></div>
-                    <div class="p-map-block block-4"></div>
-                  </div>
-                </div>
+              <td class="p-shot-cell" rowspan="3">
+                <a href="images/product/main_banner_position.webp" target="_blank" rel="noopener" title="크게 보기">
+                  <img class="p-shot" src="images/product/main_banner_position.webp" width="1000" height="810"
+                    alt="올공 메인 화면의 플래티넘·프리미엄·프라임 채용정보 배너 위치">
+                </a>
+                <div class="p-shot-legend"><span class="c-plat">① 플래티넘</span><span class="c-prem">② 프리미엄</span><span class="c-prime">③ 프라임</span></div>
+                <p class="p-shot-cap">실제 올공(allgongin.com) 메인 화면 — 그림을 누르면 크게 볼 수 있습니다.</p>
               </td>
               <td>
                 <div class="p-title-wrap">
-                  <div class="p-name">플래티넘 배너 <span class="p-badge bg-red">NEW</span></div>
-                  <div class="p-sub-desc" onclick="alert('배너 시안 가이드 팝업 준비중입니다.')">상세보기 &gt;</div>
+                  <div class="p-name"><span class="p-num c-plat">1</span>플래티넘 배너 <span class="p-badge bg-red">BEST</span></div>
+                  <div class="p-where">메인 화면 최상단 · 연한 하늘색 강조 배경</div>
                 </div>
               </td>
               <td>
                 <ul class="p-desc-list">
-                  <li>메인 페이지 <span class="highlight">프리미엄 채용정보 최상단</span> 롤링 노출</li>
-                  <li>채용정보 리스트 최상단 우선 노출 (칼라옵션 적용)</li>
-                  <li>주 1회 공기업 준비생 대상 맞춤형 뉴스레터/앱 푸시 발송</li>
-                  <li>기업 소개 인터뷰 1회 무료 작성 및 게시</li>
+                  <li>메인 페이지 <span class="highlight">최상단 '플래티넘 채용정보'</span> 영역 노출 (가장 먼저 보이는 자리)</li>
+                  <li>하늘색 강조 배경으로 다른 배너보다 한눈에 띄는 디자인</li>
+                  <li>채용정보 메뉴 <span class="highlight">'플래티넘' 전용 게시판</span> 최상위 노출</li>
+                  <li>기관 CI(로고)·고용형태·채용구분·마감일(D-day)을 담은 배너 카드로 표시</li>
+                  <li>배너 클릭 시 올공 공고 상세 페이지 연결 (이미지 공고문·첨부파일·채용 사이트 바로가기)</li>
+                  <li>PC·모바일 화면 동시 노출, 마감일 경과 시 자동 내림</li>
+                  <li>게재 기간 중 공고 내용(소재) 변경 1회 무료</li>
                 </ul>
               </td>
               <td>
@@ -208,31 +226,21 @@
                 </div>
               </td>
             </tr>
-
             <tr>
-              <td style="text-align: center;">
-                <div class="p-location-map map-gold">
-                  <div class="p-map-header"></div>
-                  <div class="p-map-body">
-                    <div class="p-map-block block-1" style="height: 25px;"></div>
-                    <div class="p-map-block block-2"></div>
-                    <div class="p-map-block block-3"></div>
-                    <div class="p-map-block block-4"></div>
-                  </div>
-                </div>
-              </td>
               <td>
                 <div class="p-title-wrap">
-                  <div class="p-name">골드 배너 <span class="p-badge bg-orange">HOT</span></div>
-                  <div class="p-sub-desc" onclick="alert('배너 시안 가이드 팝업 준비중입니다.')">상세보기 &gt;</div>
+                  <div class="p-name"><span class="p-num c-prem">2</span>프리미엄 배너 <span class="p-badge bg-orange">HOT</span></div>
+                  <div class="p-where">메인 화면 상단 · 플래티넘 바로 아래</div>
                 </div>
               </td>
               <td>
                 <ul class="p-desc-list">
-                  <li>메인 페이지 <span class="highlight">추천 채용정보 영역</span> 고정 노출</li>
-                  <li>리스트 내 굵은 글씨 및 테두리 강조 효과 적용</li>
-                  <li>주 1회 전체 회원 대상 뉴스레터 하단 배너 노출</li>
-                  <li>올공 공식 SNS (인스타그램, 블로그) 홍보 1회</li>
+                  <li>메인 페이지 <span class="highlight">상단 '프리미엄 채용정보'</span> 영역 노출 (플래티넘 바로 아래)</li>
+                  <li>채용정보 메뉴 <span class="highlight">'프리미엄' 전용 게시판</span> 노출</li>
+                  <li>기관 CI(로고)·고용형태·채용구분·마감일(D-day)을 담은 배너 카드로 표시</li>
+                  <li>배너 클릭 시 올공 공고 상세 페이지 연결 (이미지 공고문·첨부파일·채용 사이트 바로가기)</li>
+                  <li>PC·모바일 화면 동시 노출, 마감일 경과 시 자동 내림</li>
+                  <li>게재 기간 중 공고 내용(소재) 변경 1회 무료</li>
                 </ul>
               </td>
               <td>
@@ -243,35 +251,26 @@
                   <div class="p-min-term">(최소 게재 3일부터)</div>
                   <div class="p-actions">
                     <button class="btn-inquiry" onclick="openInquiryForm()">광고문의</button>
-                    <button class="btn-apply" onclick="openApplyForm('골드 배너')">선택</button>
+                    <button class="btn-apply" onclick="openApplyForm('프리미엄 배너')">선택</button>
                   </div>
                 </div>
               </td>
             </tr>
-
             <tr>
-              <td style="text-align: center;">
-                <div class="p-location-map map-silver">
-                  <div class="p-map-header"></div>
-                  <div class="p-map-body">
-                    <div class="p-map-block block-1" style="height: 25px;"></div>
-                    <div class="p-map-block block-2"></div>
-                    <div class="p-map-block block-3"></div>
-                    <div class="p-map-block block-4"></div>
-                  </div>
-                </div>
-              </td>
               <td>
                 <div class="p-title-wrap">
-                  <div class="p-name">실버 배너</div>
-                  <div class="p-sub-desc" onclick="alert('배너 시안 가이드 팝업 준비중입니다.')">상세보기 &gt;</div>
+                  <div class="p-name"><span class="p-num c-prime">3</span>프라임 배너 <span class="p-badge bg-blue">NEW</span></div>
+                  <div class="p-where">메인 화면 상단 · 프리미엄 바로 아래</div>
                 </div>
               </td>
               <td>
                 <ul class="p-desc-list">
-                  <li>메인 페이지 <span class="highlight">주요 채용정보 영역</span> 상단 우선 노출</li>
-                  <li>우측 사이드바(공공기관 뉴스, 취업이야기) 롤링 배너 노출</li>
-                  <li>채용정보 리스트 배경색 강조 효과 적용</li>
+                  <li>메인 페이지 <span class="highlight">상단 '프라임 채용정보'</span> 영역 노출 (프리미엄 바로 아래)</li>
+                  <li>채용정보 메뉴 <span class="highlight">'프라임' 전용 게시판</span> 노출</li>
+                  <li>기관 CI(로고)·고용형태·채용구분·마감일(D-day)을 담은 배너 카드로 표시</li>
+                  <li>배너 클릭 시 올공 공고 상세 페이지 연결 (이미지 공고문·첨부파일·채용 사이트 바로가기)</li>
+                  <li>PC·모바일 화면 동시 노출, 마감일 경과 시 자동 내림</li>
+                  <li>게재 기간 중 공고 내용(소재) 변경 1회 무료</li>
                 </ul>
               </td>
               <td>
@@ -282,35 +281,29 @@
                   <div class="p-min-term">(최소 게재 3일부터)</div>
                   <div class="p-actions">
                     <button class="btn-inquiry" onclick="openInquiryForm()">광고문의</button>
-                    <button class="btn-apply" onclick="openApplyForm('실버 배너')">선택</button>
+                    <button class="btn-apply" onclick="openApplyForm('프라임 배너')">선택</button>
                   </div>
                 </div>
               </td>
             </tr>
 
             <tr>
-              <td style="text-align: center;">
-                <div class="p-location-map map-bronze">
-                  <div class="p-map-header"></div>
-                  <div class="p-map-body">
-                    <div class="p-map-block block-1" style="height: 25px;"></div>
-                    <div class="p-map-block block-2"></div>
-                    <div class="p-map-block block-3"></div>
-                    <div class="p-map-block block-4" style="height: 20px;"></div>
-                  </div>
-                </div>
+              <td class="p-shot-cell">
+                <div class="p-edu-loc"><b>④ 메인 하단 · 교육 메뉴 상단</b>'공공기관 임직원 교육과정' 영역<br>+ '공공기관 교육' 메뉴 맨 앞</div>
               </td>
               <td>
                 <div class="p-title-wrap">
-                  <div class="p-name">교육과정 배너 <span class="p-badge bg-blue">EDU</span></div>
-                  <div class="p-sub-desc" onclick="alert('배너 시안 가이드 팝업 준비중입니다.')">상세보기 &gt;</div>
+                  <div class="p-name"><span class="p-num c-edu">4</span>교육과정 배너 <span class="p-badge bg-blue">EDU</span></div>
+                  <div class="p-where">메인 화면 하단 · 교육 메뉴 동시 노출</div>
                 </div>
               </td>
               <td>
                 <ul class="p-desc-list">
-                  <li>메인 페이지 <span class="highlight">공공기관 임직원 교육과정</span> 섹션 단독 노출</li>
-                  <li>대형 썸네일(3열) 이미지 적용으로 높은 주목도 확보</li>
-                  <li>회원가입 시 교육 담당자 타겟 메일 발송</li>
+                  <li>메인 페이지 <span class="highlight">'공공기관 임직원 교육과정'</span> 영역 맨 앞 노출</li>
+                  <li>'공공기관 교육' 메뉴 상단 배너 동시 노출</li>
+                  <li>배너 클릭 시 <span class="highlight">온라인 교육신청서</span> 연결 (기관 정보·세금계산서 담당자·신청자 명단 접수)</li>
+                  <li>교육명·일정·교육비·교육장·신청마감일 자동 표시, 마감일 경과 시 '마감' 자동 표시</li>
+                  <li>교육안내 자료(PDF·이미지) 함께 제공 가능</li>
                 </ul>
               </td>
               <td>
@@ -339,7 +332,7 @@
           <li>게재 시작일 기준으로 영업일을 계산하며, 신청 후 담당자 확인을 거쳐 게재가 시작됩니다.</li>
           <li>광고 소재(배너 이미지)는 신청 시 등록하거나 담당자에게 전달해 주시면 됩니다. (권장 규격은 신청 후 안내)</li>
           <li>게재 중 소재 변경은 게재 기간 내 1회 무료로 가능합니다.</li>
-          <li>채용 알림 및 앱 푸시 발송 시점은 상품별 정책에 따라 조정될 수 있습니다.</li>
+          <li>플래티넘·프리미엄·프라임 배너는 영역별 기본 4칸이며, 신청이 많으면 칸이 자동으로 늘어나 모든 신청 기관이 노출됩니다. (같은 영역 안에서는 마감일이 늦은 공고부터 앞쪽에 표시)</li>
           <li>세금계산서 발행 및 결제 방법은 신청 완료 후 별도 안내됩니다.</li>
         </ul>
       </div>
@@ -367,8 +360,8 @@
         <label>* 분류</label>
         <select id="inq-category">
           <option value="플래티넘 배너">플래티넘 배너</option>
-          <option value="골드 배너">골드 배너</option>
-          <option value="실버 배너">실버 배너</option>
+          <option value="프리미엄 배너">프리미엄 배너</option>
+          <option value="프라임 배너">프라임 배너</option>
           <option value="교육과정 배너">교육과정 배너</option>
           <option value="기타 문의">기타 문의</option>
         </select>
