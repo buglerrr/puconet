@@ -1266,6 +1266,10 @@
     #features #premiumVipGrid > .job-card { min-width: 0 !important; max-width: 100% !important; }
     #features #premiumVipGrid > .job-card h3 { min-width: 0; max-width: 100%; }
     #features #premiumVipGrid > .job-card.ad { justify-content: center !important; }
+    /* 프라임 채용정보(관리자 등록형): 프리미엄과 동일 규칙 */
+    #features #primeVipGrid > .job-card { min-width: 0 !important; max-width: 100% !important; }
+    #features #primeVipGrid > .job-card h3 { min-width: 0; max-width: 100%; }
+    #features #primeVipGrid > .job-card.ad { justify-content: center !important; }
     /* 추천 맨 윗줄 관리자 등록형 그리드: 1/4 고정 */
     #jobs #recVipGrid > .job-card { min-width: 0 !important; max-width: 100% !important; }
     #premiumAutoGrid:empty { display: none !important; margin: 0 !important; }
@@ -4710,6 +4714,9 @@
           <h2 class="section-title">프리미엄 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">유료상품 신청&gt;</a></h2>
           <!-- ===== 프리미엄 채용정보 맨 윗줄: 관리자 등록형 배너 4칸 (빈 칸은 광고 문의 카드) ===== -->
           <div id="premiumVipGrid" class="job-grid job-grid--premium" style="margin-bottom:1.6rem;"></div>
+          <!-- ===== 프라임 채용정보: 관리자 직접 등록 (프리미엄과 동일 기능 · 빈 칸 자동 추가) ===== -->
+          <h2 class="section-title" style="color:#7048e8;">프라임 채용정보 <a class="apply" href="product.html" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer;">유료상품 신청&gt;</a></h2>
+          <div id="primeVipGrid" class="job-grid job-grid--premium" style="margin-bottom:1.6rem;"></div>
           <!-- ===== 실시간 골드 채용정보: 자동 크롤링 배너 (매일 자동 갱신, 한 줄 4개씩 · 배너 자체는 기존 그대로) ===== -->
           <h2 id="goldSectionTitle" class="section-title" style="color:#b7791f;">오늘의 핫한 정규직 공고</h2>
           <div id="premiumAutoGrid" class="job-grid job-grid--premium"></div>
@@ -5535,6 +5542,7 @@
               <ul>
                 <li><a href="#" onclick="switchBoard('platinum'); return false;" id="board-menu-platinum" style="color:#8a6d1a; font-weight:800;">플래티넘</a></li>
                 <li><a href="#" onclick="switchBoard('premium'); return false;" id="board-menu-premium">프리미엄</a></li>
+                <li><a href="#" onclick="switchBoard('prime'); return false;" id="board-menu-prime">프라임</a></li>
                 <li><a href="#" onclick="switchBoard('gold'); return false;" id="board-menu-gold" style="color:#b7791f; font-weight:700;">실시간 골드</a></li>
                 <li><a href="#" onclick="switchBoard('recommended'); return false;" id="board-menu-recommended">추천</a>
                 </li>
@@ -11322,6 +11330,10 @@ function displayStoriesForPage(page) {
     function isPremiumJob(job) {
       return job.premiumVip === true;
     }
+    // '프라임' 게시판 = 관리자가 직접 등록한 프라임 공고만 (마감은 상위 _baseJobs 에서 제외)
+    function isPrimeJob(job) {
+      return job.primeVip === true;
+    }
     // '실시간 골드' 게시판 = 고용유형이 '정규직' 단독(다른 유형과 합쳐지지 않은)인 자동수집 공고 (미마감)
     //  → 홈 '실시간 골드 채용정보' 자동 배너와 같은 기준
     function isGoldJob(job) {
@@ -11345,6 +11357,7 @@ function displayStoriesForPage(page) {
       if (!boardType) return null;
       if (boardType === 'platinum') return { predicate: isPlatinumJob };
       if (boardType === 'premium') return { predicate: isPremiumJob };
+      if (boardType === 'prime') return { predicate: isPrimeJob };
       if (boardType === 'gold') return { predicate: isGoldJob };
       if (boardType === 'featured') return { predicate: isFeaturedJob };
       if (boardType === 'recommended') return { predicate: isRecommendedJob };
@@ -11371,6 +11384,7 @@ function displayStoriesForPage(page) {
       const boardTitles = {
         'platinum': '플래티넘',
         'premium': '프리미엄',
+        'prime': '프라임',
         'gold': '실시간 골드',
         'recommended': '추천',
         'featured': '주요',
@@ -12347,7 +12361,7 @@ function displayStoriesForPage(page) {
     function openAddModal() {
       // 관리자 등록형 배너 게시판(플래티넘/프리미엄/추천)에서 열면 제목에 어느 배너인지 표시
       var _h = document.querySelector('#addModal h2');
-      var _tierLabel = { platinum: '플래티넘', premium: '프리미엄', recommended: '추천' }[window.currentJobCategory];
+      var _tierLabel = { platinum: '플래티넘', premium: '프리미엄', prime: '프라임', recommended: '추천' }[window.currentJobCategory];
       if (_h) _h.textContent = _tierLabel ? ('📝 ' + _tierLabel + ' 채용정보 배너 등록') : '📝 채용정보 등록';
       document.getElementById('addModal').style.display = 'block';
     }
@@ -12484,7 +12498,7 @@ function displayStoriesForPage(page) {
         // 관리자 등록형 배너 게시판에서 등록한 공고는 등급 표식을 함께 저장
         // (홈 맨 윗줄 배너와 해당 게시판이 이 표식으로 조회. 자동수집 공고의
         //  recommended/premium 표식과는 별개 필드라 자동 배너에 섞이지 않음)
-        const _tierFlag = { platinum: 'platinum', premium: 'premiumVip', recommended: 'recommendedVip' }[window.currentJobCategory];
+        const _tierFlag = { platinum: 'platinum', premium: 'premiumVip', prime: 'primeVip', recommended: 'recommendedVip' }[window.currentJobCategory];
         if (_tierFlag) {
           data[_tierFlag] = true;
           data.source = window.currentJobCategory + '-manual';
@@ -12694,6 +12708,7 @@ function displayStoriesForPage(page) {
 
       const categoryTitles = {
         'premium': '프리미엄',
+        'prime': '프라임',
         'gold': '실시간 골드',
         'recommended': '추천',
         'featured': '주요',
@@ -14162,7 +14177,8 @@ function initCarousel(carouselContainer) {
   (function () {
     var TIERS = [
       { tier: 'platinum', grid: 'platinumHomeGrid', flag: 'platinum', board: 'platinum', cache: 'allgong_platinum_home_v1', style: 'premium', pLine: 'company', grow: true },
-      { tier: 'premium', grid: 'premiumVipGrid', flag: 'premiumVip', board: 'premium', cache: 'allgong_premium_vip_v1', style: 'premium', pLine: 'emp', grow: true }
+      { tier: 'premium', grid: 'premiumVipGrid', flag: 'premiumVip', board: 'premium', cache: 'allgong_premium_vip_v1', style: 'premium', pLine: 'emp', grow: true },
+      { tier: 'prime', grid: 'primeVipGrid', flag: 'primeVip', board: 'prime', cache: 'allgong_prime_vip_v1', style: 'premium', pLine: 'emp', grow: true }
       // (추천 맨 윗줄 관리자 등록형 4칸은 소유자 요청으로 제거 — 실시간 추천은 자동 배너만 운영)
     ];
     var TIER_BY_NAME = {}; TIERS.forEach(function (t) { TIER_BY_NAME[t.tier] = t; });
