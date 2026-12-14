@@ -5727,7 +5727,7 @@
               <!-- 교육 신청 바로가기 (눈에 띄는 강조 메뉴) -->
               <ul style="margin-bottom: .4rem;">
                 <!-- 현재 모집 중인 교육 없음 → 신청 페이지로 이동하지 않고 안내만 (다시 열 때: href="edu_apply.html" target="_blank" 로 복구) -->
-                <li><a href="javascript:void(0)" onclick="alert('현재 신청 가능한 교육이 없습니다.\n다음 교육 일정은 홈페이지에서 안내해 드리겠습니다.'); return false;"
+                <li><a href="javascript:void(0)" onclick="return window.eduApplyClick ? window.eduApplyClick() : false;"
                     style="color:#e03131; font-weight:800; font-size:1.02rem;">📝 교육 신청하기</a></li>
               </ul>
 
@@ -5799,7 +5799,7 @@
                 <!-- 교육 배너 바로 아래: 교육 신청 버튼 -->
                 <div style="text-align:center; margin: 0 0 1.6rem;">
                   <!-- 현재 모집 중인 교육 없음 → 안내만 (다시 열 때: href="edu_apply.html" target="_blank" 로 복구) -->
-                  <a href="javascript:void(0)" onclick="alert('현재 신청 가능한 교육이 없습니다.\n다음 교육 일정은 홈페이지에서 안내해 드리겠습니다.'); return false;"
+                  <a href="javascript:void(0)" onclick="return window.eduApplyClick ? window.eduApplyClick() : false;"
                     style="display:inline-block; background:#d9480f; color:#fff; font-size:1.08rem; font-weight:800;
                            padding:14px 46px; border-radius:10px; text-decoration:none; box-shadow:0 4px 14px rgba(217,72,15,.3);">
                     📝 교육 신청하기</a>
@@ -5909,6 +5909,21 @@
             <div class="form-group">
               <label>비용</label>
               <input type="text" id="edu_cost" placeholder="예: 무료, 30만원">
+            </div>
+            <div class="form-group">
+              <label>교육장</label>
+              <input type="text" id="edu_place" placeholder="예: 한남대학교 캠퍼스혁신파크 미디어룸(B동 1층)">
+            </div>
+            <div class="form-group" style="background:#f1f7ff; border:1px solid #d0e4ff; border-radius:8px; padding:12px;">
+              <label>배너 이미지 업로드 <span style="color:#1971c2; font-weight:600;">(올리면 홈·교육 메뉴 맨 앞에 배너로 표시)</span></label>
+              <input type="file" id="edu_banner_file" accept="image/*">
+              <small style="display:block; color:#868e96; margin-top:4px; line-height:1.5;">배너를 누르면 이 교육의 교육신청서(기관명·세금계산서 담당자 등 입력)가 열립니다.
+                신청 내역은 관리자 메뉴의 '교육신청 현황3'(이후 교육은 4, 5…)에서 볼 수 있습니다. 신청마감일이 지나면 배너에 자동으로 '마감'이 표시됩니다.</small>
+            </div>
+            <div class="form-group">
+              <label>교육안내 파일 (선택 · PDF 또는 이미지)</label>
+              <input type="file" id="edu_guide_file" accept="application/pdf,image/*">
+              <small style="display:block; color:#868e96; margin-top:4px;">신청서의 '교육안내' 버튼을 누르면 이 파일이 열립니다.</small>
             </div>
             <div class="form-group">
               <label>로고 이미지 URL</label>
@@ -6130,6 +6145,8 @@
                 style="display:block; padding:12px 16px; text-decoration:none; color:#495057; font-weight:600; border-bottom:1px solid #f1f3f5;">교육신청 현황</a>
               <a href="#" id="adminTab-eduapps2" onclick="showAdminTab('eduapps2'); return false;"
                 style="display:block; padding:12px 16px; text-decoration:none; color:#495057; font-weight:600;">교육신청 현황2</a>
+              <!-- 교육정보 등록(배너 이미지 포함)한 교육마다 '교육신청 현황3, 4…' 자동 추가 -->
+              <div id="adminCourseTabs"></div>
             </aside>
             <!-- 오른쪽 콘텐츠 -->
             <div style="flex:1; min-width:0;">
@@ -6167,6 +6184,14 @@
                   <p style="color:#adb5bd;">불러오는 중...</p>
                 </div>
               </div>
+              <div id="adminEduAppsPanelX" style="display:none; background:white; padding:2rem; border-radius:10px; box-shadow:0 2px 10px rgba(0,0,0,0.1);">
+                <h2 id="eduAppsTitleX" style="margin:0 0 .4rem; font-size:1.15rem;">교육신청 현황</h2>
+                <p style="margin:0 0 1.2rem; color:#868e96; font-size:.9rem;">
+                  <span id="eduAppsDescX"></span> (총 <b id="eduAppsCountX">0</b>건)</p>
+                <div id="eduAppsListX" style="display:flex; flex-direction:column; gap:14px;">
+                  <p style="color:#adb5bd;">불러오는 중...</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -6186,14 +6211,33 @@
             eduapps: document.getElementById('adminTab-eduapps'),
             eduapps2: document.getElementById('adminTab-eduapps2'),
           };
+          // 등록한 교육(배너)별 현황: tab = 'course:<교육 id>' → 공용 패널(X) 사용
+          var courseId = String(tab).indexOf('course:') === 0 ? String(tab).slice(7) : null;
+          (window.__eduCourseTabs || []).forEach(function (c) {
+            panels['course:' + c.id] = document.getElementById('adminEduAppsPanelX');
+            links['course:' + c.id] = document.getElementById('adminTab-course-' + c.id);
+          });
           var on = 'color:#1b2f78; font-weight:800;', off = 'color:#495057; font-weight:600;';
-          if (!panels[tab]) tab = 'users';
+          if (!panels[tab]) { tab = 'users'; courseId = null; }
           Object.keys(panels).forEach(function (k) {
-            if (panels[k]) panels[k].style.display = (k === tab) ? 'block' : 'none';
+            if (panels[k] && panels[k] !== panels[tab]) panels[k].style.display = 'none';
             if (links[k]) links[k].style.cssText += (k === tab) ? on : off;
           });
+          if (panels[tab]) panels[tab].style.display = 'block';
           if (tab === 'eduapps') loadEduApplications();
           else if (tab === 'eduapps2') loadEduApplications2();
+          else if (courseId) window.loadEduApplicationsX(courseId);
+        };
+        // 등록한 교육(배너)별 신청 현황 — 신청 데이터의 courseId 로 구분
+        window.loadEduApplicationsX = function (courseId) {
+          var c = null;
+          (window.__eduCourseTabs || []).forEach(function (t) { if (t.id === courseId) c = t; });
+          window.__eduAppsXCourse = courseId;
+          var title = c ? c.title : '';
+          document.getElementById('eduAppsTitleX').textContent = (c ? '교육신청 현황' + c.no : '교육신청 현황') + (title ? ' — ' + title : '');
+          document.getElementById('eduAppsDescX').textContent = (title || '해당 교육') + ' 신청 내역입니다.';
+          return renderEduApplications('eduAppsListX', 'eduAppsCountX',
+            function (d) { return d.courseId === courseId; });
         };
         // 공용 렌더러 — filterFn 으로 세미나별 분리 (표시 형식은 기존과 동일)
         async function renderEduApplications(listId, cntId, filterFn) {
@@ -6256,12 +6300,12 @@
         // 현황1: 기존(경영평가 역량 강화 세미나 등) — 새 세미나(세부지표별) 건은 제외
         window.loadEduApplications = function () {
           return renderEduApplications('eduAppsList', 'eduAppsCount',
-            function (d) { return String(d.seminar || '').indexOf(EDU_APPS2_KEY) === -1; });
+            function (d) { return !d.courseId && String(d.seminar || '').indexOf(EDU_APPS2_KEY) === -1; });
         };
         // 현황2: 세부지표별 대응전략 세미나(11/26~27) 신청 건만
         window.loadEduApplications2 = function () {
           return renderEduApplications('eduAppsList2', 'eduAppsCount2',
-            function (d) { return String(d.seminar || '').indexOf(EDU_APPS2_KEY) > -1; });
+            function (d) { return !d.courseId && String(d.seminar || '').indexOf(EDU_APPS2_KEY) > -1; });
         };
         // 교육신청 삭제 (관리자 전용 — 확인 후 영구 삭제, 목록 자동 갱신)
         window.deleteEduApplication = async function (docId, companyName) {
@@ -6271,7 +6315,9 @@
             alert('✅ 삭제되었습니다.');
             // 현재 열려 있는 현황 탭을 새로고침
             var p2 = document.getElementById('adminEduAppsPanel2');
-            if (p2 && p2.style.display !== 'none') window.loadEduApplications2();
+            var pX = document.getElementById('adminEduAppsPanelX');
+            if (pX && pX.style.display !== 'none' && window.__eduAppsXCourse) window.loadEduApplicationsX(window.__eduAppsXCourse);
+            else if (p2 && p2.style.display !== 'none') window.loadEduApplications2();
             else window.loadEduApplications();
           } catch (e) {
             console.error('교육신청 삭제 실패:', e);
@@ -13111,6 +13157,87 @@ function initCarousel(carouselContainer) {
     });
   });
 </script>
+<script>
+  // ===== '교육정보 등록'(배너 이미지 포함)한 교육 → 홈·교육 메뉴 배너 + 교육신청서 + 관리자 '교육신청 현황3…' =====
+  //  - 배너: 최근 등록한 교육이 맨 앞. 신청마감일이 지나면 자동 '마감' 표시(클릭해도 이동 없음)
+  //  - 배너 클릭 → edu_apply.html?course=<교육 id> (같은 화면에서 신청서 열림)
+  //  - 관리자 메뉴: 오래된 교육부터 '교육신청 현황3', '현황4' … 순서로 번호 고정
+  (function () {
+    var FS = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents:runQuery';
+    function escA(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    function expired(dl) {
+      if (!dl) return false;
+      var e = new Date(String(dl).replace(/\./g, '-')); if (isNaN(e.getTime())) return false;
+      e.setHours(23, 59, 59, 999); return Date.now() > e.getTime();
+    }
+    function applyUrl(id) { return 'edu_apply.html?course=' + encodeURIComponent(id); }
+    function renderBanners(courses) {
+      var list = document.querySelector('#edu-courses .edu-banner-list'); if (!list) return;
+      list.querySelectorAll('a[data-course-id]').forEach(function (a) { a.remove(); });
+      var first = list.firstElementChild;
+      courses.forEach(function (c) { // courses: 최신순
+        var a = document.createElement('a');
+        var closed = expired(c.deadline);
+        a.className = 'edu-banner' + (closed ? ' edu-closed' : '');
+        a.setAttribute('data-course-id', c.id);
+        if (closed) a.title = '마감된 교육입니다';
+        else { a.href = applyUrl(c.id); a.title = (c.title || '교육') + ' — 교육 신청'; }
+        a.innerHTML = '<div class="thumb"><img loading="lazy" decoding="async" src="' + escA(c.bannerUrl) + '" alt="' + escA((c.title || '교육') + (closed ? ' — 마감' : ' — 교육 신청')) + '"></div>';
+        list.insertBefore(a, first);
+      });
+      var board = document.getElementById('edu-board-section');
+      if (board && board.style.display === 'block' && window.renderEduBannerMirror) window.renderEduBannerMirror();
+    }
+    function renderAdminTabs(courses) {
+      var box = document.getElementById('adminCourseTabs'); if (!box) return;
+      var asc = courses.slice().sort(function (a, b) { return a.t - b.t; }); // 오래된 교육부터 3, 4, 5…
+      window.__eduCourseTabs = asc.map(function (c, i) { return { id: c.id, title: c.title || '', no: i + 3 }; });
+      box.innerHTML = '';
+      if (window.__eduCourseTabs.length) {
+        var prev = document.getElementById('adminTab-eduapps2'); if (prev) prev.style.borderBottom = '1px solid #f1f3f5';
+      }
+      window.__eduCourseTabs.forEach(function (c, i) {
+        var a = document.createElement('a');
+        a.href = '#'; a.id = 'adminTab-course-' + c.id;
+        a.textContent = '교육신청 현황' + c.no;
+        a.title = c.title;
+        a.style.cssText = 'display:block; padding:12px 16px; text-decoration:none; color:#495057; font-weight:600;'
+          + (i < window.__eduCourseTabs.length - 1 ? ' border-bottom:1px solid #f1f3f5;' : '');
+        a.onclick = function () { window.showAdminTab('course:' + c.id); return false; };
+        box.appendChild(a);
+      });
+    }
+    window.refreshEduCourseBanners = async function () {
+      try {
+        var res = await fetch(FS, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'educations' }], limit: 500 } }) });
+        if (!res.ok) return;
+        var rows = await res.json(), courses = [];
+        (rows || []).forEach(function (r) {
+          if (!r.document) return;
+          var f = r.document.fields || {}, n = r.document.name;
+          var sv = function (k) { return f[k] && f[k].stringValue ? f[k].stringValue : ''; };
+          var bannerUrl = sv('bannerUrl');
+          if (!/^https?:\/\//.test(bannerUrl)) return;
+          courses.push({ id: n.substring(n.lastIndexOf('/') + 1), title: sv('title'), deadline: sv('deadline'), bannerUrl: bannerUrl,
+            t: (f.createdAt && f.createdAt.timestampValue ? Date.parse(f.createdAt.timestampValue) : 0) || Date.parse(r.document.createTime) || 0 });
+        });
+        courses.sort(function (a, b) { return b.t - a.t; }); // 최신순
+        window.__eduCourses = courses;
+        renderBanners(courses);
+        renderAdminTabs(courses);
+      } catch (e) { /* 실패 시 기존 배너만 그대로 */ }
+    };
+    // '교육 신청하기' 버튼: 모집 중(마감 전)인 가장 최근 교육의 신청서로 이동, 없으면 안내
+    window.eduApplyClick = function () {
+      var open = (window.__eduCourses || []).filter(function (c) { return !expired(c.deadline); });
+      if (open.length) { location.href = applyUrl(open[0].id); return false; }
+      alert('현재 신청 가능한 교육이 없습니다.\n다음 교육 일정은 홈페이지에서 안내해 드리겠습니다.');
+      return false;
+    };
+    window.refreshEduCourseBanners();
+  })();
+</script>
 
 <!-- ===== 마감일 기준 D-Day 자동 계산 (매일 오늘 날짜 기준으로 자동 갱신) ===== -->
 <script>
@@ -13909,6 +14036,7 @@ function initCarousel(carouselContainer) {
 
   // ===== 홈(#edu-courses)의 교육과정 배너 → '공공기관 교육' 게시판 자동 미러링 =====
   // 홈 맨 아래에 배너를 등록/수정하면 이 게시판에도 그대로 반영됨 (열 때마다 최신 상태 복제)
+  window.renderEduBannerMirror = function () { return renderEduBannerMirror(); };
   function renderEduBannerMirror() {
     var mirror = document.getElementById('eduBannerMirror');
     if (!mirror) return;
@@ -14052,9 +14180,22 @@ function initCarousel(carouselContainer) {
       content: (g('edu_content') || '').trim(), createdAt: window.Timestamp.now()
     };
     if (!data.title || !data.company) { alert('교육명과 기관명은 필수입니다.'); return; }
+    data.place = (g('edu_place') || '').trim();
+    var _bf = document.getElementById('edu_banner_file'), _gf = document.getElementById('edu_guide_file');
+    var _submitBtn = e.target && e.target.querySelector ? e.target.querySelector('.btn-submit') : null;
     try {
+      if (_submitBtn) { _submitBtn.disabled = true; _submitBtn.textContent = '등록 중...'; }
+      try {
+        if (_bf && _bf.files && _bf.files[0]) data.bannerUrl = await window.uploadFile(_bf.files[0], 'edu_banners');
+        if (_gf && _gf.files && _gf.files[0]) data.guideUrl = await window.uploadFile(_gf.files[0], 'edu_guides');
+      } catch (upErr) {
+        alert('파일 업로드에 실패했습니다: ' + (upErr && upErr.message ? upErr.message : upErr)
+          + '\n(Firebase Storage 보안 규칙에서 관리자 업로드 허용이 필요할 수 있습니다)');
+        return;
+      }
       await window.addDoc(window.collection(window.db, 'educations'), data);
-      alert('교육정보가 등록되었습니다.');
+      try { if (window.refreshEduCourseBanners) window.refreshEduCourseBanners(); } catch (e3) { /* 무시 */ }
+      alert(data.bannerUrl ? '교육정보가 등록되었습니다.\n홈·교육 메뉴 맨 앞에 배너가 추가되었습니다.' : '교육정보가 등록되었습니다.');
       window.closeEduModal();
       try { sessionStorage.removeItem(EDU_SS); } catch (e2) {}
       eduLoaded = false;
@@ -14062,6 +14203,8 @@ function initCarousel(carouselContainer) {
     } catch (err) {
       console.error('교육정보 등록 실패:', err);
       alert('등록에 실패했습니다. Firebase 보안규칙(educations 쓰기 권한)을 확인해주세요.');
+    } finally {
+      if (_submitBtn) { _submitBtn.disabled = false; _submitBtn.textContent = '등록'; }
     }
   };
 
@@ -14073,6 +14216,7 @@ function initCarousel(carouselContainer) {
       eduAll = eduAll.filter(function (d) { return d.id !== id; });
       try { sessionStorage.setItem(EDU_SS, JSON.stringify({ items: eduAll, ts: Date.now() })); } catch (e) {}
       renderEdu();
+      try { if (window.refreshEduCourseBanners) window.refreshEduCourseBanners(); } catch (e3) { /* 무시 */ }
     } catch (err) { console.error('삭제 실패:', err); alert('삭제에 실패했습니다.'); }
   };
 
@@ -14093,7 +14237,8 @@ function initCarousel(carouselContainer) {
     document.getElementById('eduDetailMeta').innerHTML = rows.join('<br>');
     document.getElementById('eduDetailContent').textContent = d.content || '';
     var link = document.getElementById('eduDetailLink');
-    if (d.detailUrl) { link.href = d.detailUrl; link.style.display = 'inline-block'; } else link.style.display = 'none';
+    var _durl = d.detailUrl || (d.bannerUrl ? ('edu_apply.html?course=' + encodeURIComponent(d.id)) : '');
+    if (_durl) { link.href = _durl; link.style.display = 'inline-block'; } else link.style.display = 'none';
     var m = document.getElementById('eduDetailModal'); if (m) m.style.display = 'block';
   };
   window.closeEduDetail = function () { var m = document.getElementById('eduDetailModal'); if (m) m.style.display = 'none'; };

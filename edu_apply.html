@@ -124,15 +124,15 @@
     <h2 class="sec">교육정보</h2>
     <table class="info">
       <tr>
-        <th>교육명</th><td>공공기관·지방공기업 세부지표별 대응전략 세미나</td>
-        <th>교육일정</th><td>11월 26일(목) ~ 11월 27일(금), 12시간</td>
+        <th>교육명</th><td id="i_title">공공기관·지방공기업 세부지표별 대응전략 세미나</td>
+        <th>교육일정</th><td id="i_period">11월 26일(목) ~ 11월 27일(금), 12시간</td>
       </tr>
       <tr>
-        <th>교육비(VAT별도)</th><td>600,000 원 <span style="color:#868e96; font-size:.85rem;">(3인 이상 신청 시 10% 할인)</span></td>
-        <th>교육장</th><td>한남대학교 캠퍼스혁신파크 미디어룸(B동 1층)</td>
+        <th id="i_cost_th">교육비(VAT별도)</th><td id="i_cost">600,000 원 <span style="color:#868e96; font-size:.85rem;">(3인 이상 신청 시 10% 할인)</span></td>
+        <th>교육장</th><td id="i_place">한남대학교 캠퍼스혁신파크 미디어룸(B동 1층)</td>
       </tr>
       <tr>
-        <th>신청 마감일</th><td colspan="3" style="color:#e03131; font-weight:700;">2026년 11월 20일(금) 오후 1시</td>
+        <th>신청 마감일</th><td colspan="3" id="i_deadline" style="color:#e03131; font-weight:700;">2026년 11월 20일(금) 오후 1시</td>
       </tr>
     </table>
 
@@ -166,8 +166,8 @@
       <span><span class="lb">T_</span> 010-4899-9701</span>
       <span><span class="lb">email_</span> gong@allgongin.com</span>
       <span style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="doc-btn" onclick="openEduGuide()">교육안내</button>
-        <button type="button" class="doc-btn" onclick="openEduMap()">교육장약도</button>
+        <button type="button" class="doc-btn" id="guideBtn" onclick="openEduGuide()">교육안내</button>
+        <button type="button" class="doc-btn" id="mapBtn" onclick="openEduMap()">교육장약도</button>
         <a class="doc-btn" href="docs/license_bankbook.pdf" target="_blank" rel="noopener">사업자등록증/통장사본</a>
       </span>
     </div>
@@ -201,7 +201,58 @@
       probe.src = fresh;
     }
     // 교육안내: 세부지표별 대응전략 세미나 상세 안내문 (PDF, 새 탭 / v=교체 시 캐시 무효화)
-    function openEduGuide() { window.open('docs/edu_guide_261126.pdf?v=3', '_blank', 'noopener'); }
+    function openEduGuide() {
+      if (COURSE) { if (COURSE.guideUrl) window.open(COURSE.guideUrl, '_blank', 'noopener'); return; }
+      window.open('docs/edu_guide_261126.pdf?v=3', '_blank', 'noopener');
+    }
+
+    // ── 관리자가 '교육정보 등록'으로 만든 교육: edu_apply.html?course=<교육 id> ──
+    //    교육정보(교육명·일정·교육비·교육장·마감일)를 불러와 표시하고, 신청은 해당 교육(courseId)으로 저장
+    var COURSE = null;
+    var COURSE_ID = (function () { try { return new URLSearchParams(location.search).get('course') || ''; } catch (e) { return ''; } })();
+    function setText(id, t) { var el = document.getElementById(id); if (el) el.textContent = t || '-'; }
+    function fmtKDate(v) {
+      var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return v || '';
+      var d = new Date(+m[1], +m[2] - 1, +m[3]);
+      return m[1] + '년 ' + (+m[2]) + '월 ' + (+m[3]) + '일(' + '일월화수목금토'[d.getDay()] + ')';
+    }
+    function courseExpired(v) {
+      var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return false;
+      return Date.now() > new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime();
+    }
+    function lockSubmit(label) {
+      var b = document.getElementById('submitBtn');
+      b.disabled = true; b.textContent = label; b.style.background = '#adb5bd'; b.style.cursor = 'default';
+    }
+    if (COURSE_ID) {
+      ['i_title', 'i_period', 'i_cost', 'i_place', 'i_deadline'].forEach(function (id) { setText(id, '불러오는 중...'); });
+      document.getElementById('mapBtn').style.display = 'none';
+      document.getElementById('guideBtn').style.display = 'none';
+      lockSubmit('교육정보 불러오는 중...'); // (이 스크립트는 신청 버튼보다 아래에 있어 바로 잠글 수 있음)
+      fetch('https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents/educations/' + encodeURIComponent(COURSE_ID))
+        .then(function (r) { if (!r.ok) throw new Error('not found'); return r.json(); })
+        .then(function (doc) {
+          var f = doc.fields || {};
+          var sv = function (k) { return f[k] && f[k].stringValue ? f[k].stringValue : ''; };
+          COURSE = { id: COURSE_ID, title: sv('title'), period: sv('period'), cost: sv('cost'), place: sv('place') || sv('region'),
+            deadline: sv('deadline'), guideUrl: sv('guideUrl'), company: sv('company') };
+          setText('i_title', COURSE.title); setText('i_period', COURSE.period); setText('i_cost', COURSE.cost);
+          setText('i_place', COURSE.place); setText('i_deadline', COURSE.deadline ? fmtKDate(COURSE.deadline) : '별도 안내');
+          document.getElementById('i_cost_th').textContent = '교육비';
+          document.title = '교육 신청 — ' + COURSE.title + ' | 올공(ALLGONG)';
+          if (COURSE.guideUrl) document.getElementById('guideBtn').style.display = '';
+          var b = document.getElementById('submitBtn');
+          if (courseExpired(COURSE.deadline)) { lockSubmit('신청이 마감되었습니다'); }
+          else { b.disabled = false; b.textContent = '신 청 하 기'; b.style.background = ''; b.style.cursor = ''; }
+        })
+        .catch(function () {
+          ['i_title', 'i_period', 'i_cost', 'i_place', 'i_deadline'].forEach(function (id) { setText(id, '-'); });
+          setText('i_title', '교육정보를 찾을 수 없습니다 (삭제되었거나 잘못된 주소)');
+          lockSubmit('신청할 수 없는 교육입니다');
+        });
+    }
     function openEduMap() { openWithFallback(MAP_IMG, null, '교육장 약도 준비 중입니다. 문의: 010-4899-9701'); }
 
     // ── 신청자 행 관리 ──
@@ -244,8 +295,11 @@
     function buildMailMessage(d) {
       var esc = function (s) { var t = document.createElement('div'); t.textContent = s || '-'; return t.innerHTML; };
       var c = d.company;
-      var html = '<b>[교육신청] 공공기관·지방공기업 세부지표별 대응전략 세미나</b><br>'
-        + '일정: 11월 26일(목)~27일(금) · 한남대학교 캠퍼스혁신파크 미디어룸(B동 1층) · 600,000원(VAT별도)<br><br>'
+      var html = (COURSE
+          ? '<b>[교육신청] ' + esc(COURSE.title) + '</b><br>'
+            + '일정: ' + esc(COURSE.period) + ' · ' + esc(COURSE.place) + ' · ' + esc(COURSE.cost) + '<br><br>'
+          : '<b>[교육신청] 공공기관·지방공기업 세부지표별 대응전략 세미나</b><br>'
+            + '일정: 11월 26일(목)~27일(금) · 한남대학교 캠퍼스혁신파크 미디어룸(B동 1층) · 600,000원(VAT별도)<br><br>')
         + '<b>■ 회사 기본정보</b><br>'
         + '회사명: ' + esc(c.name) + ' | 대표자: ' + esc(c.ceo) + '<br>'
         + '사업자번호: ' + esc(c.bizno) + ' | 주소: ' + esc(c.addr) + '<br>'
@@ -263,6 +317,8 @@
     }
 
     window.submitApplication = async function () {
+      if (COURSE_ID && !COURSE) { alert('교육정보를 불러오지 못해 신청할 수 없습니다. 새로고침 후 다시 시도해 주세요.'); return; }
+      if (COURSE && courseExpired(COURSE.deadline)) { alert('신청이 마감된 교육입니다.'); return; }
       var d = collect();
       if (!d.company.name) { alert('회사명을 입력해주세요.'); return; }
       if (!d.company.mobile) { alert('담당자 휴대폰 번호를 입력해주세요.'); return; }
@@ -277,15 +333,18 @@
       var saved = false;
       try {
         if (window.__db) {
-          await window.__addDoc(window.__collection(window.__db, 'edu_applications'), {
-            seminar: '2026 공공기관·지방공기업 세부지표별 대응전략 세미나 (11/26~27)',
+          var rec = {
+            seminar: COURSE ? (COURSE.title + (COURSE.period ? ' (' + COURSE.period + ')' : ''))
+                            : '2026 공공기관·지방공기업 세부지표별 대응전략 세미나 (11/26~27)',
             company: d.company,
             applicants: d.applicants,
             count: d.applicants.length,
             payment: '세금계산서(계좌이체)',
             status: '접수',
             createdAt: window.__serverTimestamp(),
-          });
+          };
+          if (COURSE) rec.courseId = COURSE.id; // 관리자 '교육신청 현황3…' 구분용
+          await window.__addDoc(window.__collection(window.__db, 'edu_applications'), rec);
           saved = true;
         }
       } catch (e) { console.warn('현황 저장 실패(메일 접수로 계속):', e); }
@@ -294,11 +353,11 @@
       var mailed = false;
       try {
         await emailjs.send('service_2mmkv4k', 'template_y19pd9h', {
-          category: '교육신청 (세부지표별 대응전략 세미나)',
+          category: '교육신청 (' + (COURSE ? COURSE.title : '세부지표별 대응전략 세미나') + ')',
           from_name: d.company.name + ' / ' + (d.company.taxManager || d.applicants[0].name),
           from_email: d.company.email,
           phone: d.company.mobile || d.company.tel,
-          title: '[교육신청] 세부지표별 대응전략 세미나 — ' + d.company.name + ' (' + d.applicants.length + '명)',
+          title: '[교육신청] ' + (COURSE ? COURSE.title : '세부지표별 대응전략 세미나') + ' — ' + d.company.name + ' (' + d.applicants.length + '명)',
           message: buildMailMessage(d),
         });
         mailed = true;
