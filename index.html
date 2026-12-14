@@ -5724,7 +5724,8 @@
 
               <!-- 교육 신청 바로가기 (눈에 띄는 강조 메뉴) -->
               <ul style="margin-bottom: .4rem;">
-                <li><a href="edu_apply.html" target="_blank" rel="noopener"
+                <!-- 현재 모집 중인 교육 없음 → 신청 페이지로 이동하지 않고 안내만 (다시 열 때: href="edu_apply.html" target="_blank" 로 복구) -->
+                <li><a href="javascript:void(0)" onclick="alert('현재 신청 가능한 교육이 없습니다.\n다음 교육 일정은 홈페이지에서 안내해 드리겠습니다.'); return false;"
                     style="color:#e03131; font-weight:800; font-size:1.02rem;">📝 교육 신청하기</a></li>
               </ul>
 
@@ -5795,7 +5796,8 @@
                 <div id="eduBannerMirror" style="display:none;"></div>
                 <!-- 교육 배너 바로 아래: 교육 신청 버튼 -->
                 <div style="text-align:center; margin: 0 0 1.6rem;">
-                  <a href="edu_apply.html" target="_blank" rel="noopener"
+                  <!-- 현재 모집 중인 교육 없음 → 안내만 (다시 열 때: href="edu_apply.html" target="_blank" 로 복구) -->
+                  <a href="javascript:void(0)" onclick="alert('현재 신청 가능한 교육이 없습니다.\n다음 교육 일정은 홈페이지에서 안내해 드리겠습니다.'); return false;"
                     style="display:inline-block; background:#d9480f; color:#fff; font-size:1.08rem; font-weight:800;
                            padding:14px 46px; border-radius:10px; text-decoration:none; box-shadow:0 4px 14px rgba(217,72,15,.3);">
                     📝 교육 신청하기</a>
