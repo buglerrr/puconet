@@ -4562,8 +4562,11 @@
             <a href="#"
               onclick="showContestBoard(); return false;">공모전
               소식</a>
+            <!-- '취업 이야기' 메뉴: 소유자 요청으로 메뉴에서만 숨김(게시판·데이터는 그대로). 다시 살리려면 아래 주석을 풀고 올공TV 줄을 지우면 됨
             <a href="#" onclick="checkLoginAndExecute(showStoryBoard, '취업 이야기를 보려면 로그인이 필요합니다.'); return false;"
               style="color: #666; font-weight:bold;">취업 이야기</a>
+            -->
+            <a href="#" onclick="showTvBoard(); return false;">올공TV</a>
           </div>
         </nav>
         <!-- 관리자 전용 통계 배너: 헤더 맨 오른쪽(상품신청 옆)에 표시 -->
@@ -6639,6 +6642,324 @@
             window.scrollTo(0, 0);
             renderMall();
           };
+        })();
+      </script>
+
+      <!-- ===== 올공TV: 관리자가 영상(유튜브 주소·이미지·설명)을 글 올리듯 등록 → 목록 + 영상 재생 화면 ===== -->
+      <!--  데이터: Firestore 'tv_videos' (읽기: 누구나 / 쓰기: 관리자) -->
+      <div id="tv-section" style="display:none; width:100%;">
+        <style>
+          #tv-section .container { padding-top: 2.6rem !important; padding-bottom: 3rem; }
+          #tv-section .tv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            border-bottom: 3px solid #2c3e50; padding-bottom: 12px; margin-bottom: 1.6rem; }
+          #tv-section .tv-title { font-size: 1.7rem; font-weight: 800; color: #2c3e50; margin: 0; }
+          #tv-section .tv-sub { font-size: .95rem; color: #868e96; margin-left: 14px; font-weight: 500; }
+          #tv-section .tv-btn { border: none; border-radius: 999px; padding: 9px 18px; font-size: .9rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+          #tv-section .tv-btn.dark { background: #212529; color: #fff; }
+          #tv-section .tv-btn.line { background: #fff; color: #343a40; border: 1px solid #ced4da; }
+          #tv-section .tv-btn.red { background: #fff; color: #e03131; border: 1px solid #ffc9c9; }
+          #tv-section .tv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 20px; }
+          #tv-section .tv-card { display: block; text-decoration: none; color: inherit; cursor: pointer; }
+          #tv-section .tv-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #f1f3f5; overflow: hidden; }
+          #tv-section .tv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s; }
+          #tv-section .tv-card:hover .tv-thumb img { transform: scale(1.03); }
+          #tv-section .tv-play { position: absolute; left: 50%; top: 50%; width: 58px; height: 40px; margin: -20px 0 0 -29px;
+            background: rgba(255, 0, 0, .9); border-radius: 12px; opacity: 0; transition: opacity .15s; }
+          #tv-section .tv-play::after { content: ''; position: absolute; left: 24px; top: 12px; border-style: solid; border-width: 8px 0 8px 14px; border-color: transparent transparent transparent #fff; }
+          #tv-section .tv-card:hover .tv-play { opacity: 1; }
+          #tv-section .tv-card-title { margin: 12px 0 0; font-size: 1rem; font-weight: 600; color: #212529; line-height: 1.55;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+          #tv-section .tv-empty { padding: 4rem 1rem; text-align: center; color: #adb5bd; font-size: 1rem; }
+          #tv-section .tv-more { display: block; margin: 2.2rem auto 0; }
+          /* 상세(영상 재생) */
+          #tv-section .tv-detail { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+          #tv-section .tv-player { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; cursor: pointer; overflow: hidden; }
+          #tv-section .tv-player img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .92; }
+          #tv-section .tv-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+          #tv-section .tv-player .tv-play { opacity: 1; width: 72px; height: 50px; margin: -25px 0 0 -36px; }
+          #tv-section .tv-player .tv-play::after { left: 29px; top: 15px; border-width: 10px 0 10px 17px; }
+          #tv-section .tv-d-title { font-size: 1.3rem; font-weight: 800; color: #212529; margin: 18px 0 10px; line-height: 1.45; }
+          #tv-section .tv-d-date { font-size: .85rem; color: #adb5bd; margin-bottom: 18px; }
+          #tv-section .tv-d-desc { font-size: .98rem; color: #343a40; line-height: 1.85; white-space: pre-wrap; word-break: break-word; }
+          #tv-section .tv-d-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+          #tv-section .tv-side-title { font-size: 1rem; font-weight: 800; color: #212529; margin: 0 0 12px; }
+          #tv-section .tv-side-item { display: flex; align-items: flex-start; gap: 10px; text-decoration: none; color: inherit; margin-bottom: 14px; cursor: pointer; }
+          #tv-section .tv-side-item .tv-thumb { flex: 0 0 132px; width: 132px; border-radius: 6px; }
+          #tv-section .tv-side-item p { margin: 0; font-size: .86rem; font-weight: 600; color: #343a40; line-height: 1.45;
+            display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+          #tv-section .tv-related { margin-top: 3rem; }
+          #tv-section .tv-related .tv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+          #tv-section .tv-related .tv-card-title { font-size: .92rem; }
+        </style>
+        <div class="container" style="max-width:1400px; margin:0 auto;">
+          <!-- 목록 -->
+          <div id="tvListView">
+            <div class="tv-head">
+              <h1 class="tv-title">📺 올공TV<span class="tv-sub">공공기관 취업 준비와 커리어에 도움이 되는 영상</span></h1>
+              <button type="button" class="tv-btn dark" id="tvAddBtn" style="display:none;" onclick="openTvModal()">+ 영상 등록</button>
+            </div>
+            <div id="tvGrid" class="tv-grid"></div>
+            <div id="tvEmpty" class="tv-empty" style="display:none;"></div>
+            <button type="button" class="tv-btn line tv-more" id="tvMoreBtn" style="display:none;" onclick="tvShowMore()">영상 더 보기</button>
+          </div>
+          <!-- 상세(영상 재생) -->
+          <div id="tvDetailView" style="display:none;">
+            <div class="tv-d-actions">
+              <button type="button" class="tv-btn line" onclick="showTvBoard()">← 목록으로</button>
+              <span id="tvAdminActions" style="display:none; gap:8px;">
+                <button type="button" class="tv-btn line" onclick="openTvModal(window.__tvCurrentId)">수정</button>
+                <button type="button" class="tv-btn red" onclick="deleteTvVideo(window.__tvCurrentId)">삭제</button>
+              </span>
+            </div>
+            <div class="tv-detail">
+              <div>
+                <div id="tvPlayer" class="tv-player" title="클릭하면 영상이 재생됩니다"></div>
+                <h2 id="tvDTitle" class="tv-d-title"></h2>
+                <div id="tvDDate" class="tv-d-date"></div>
+                <div id="tvDDesc" class="tv-d-desc"></div>
+              </div>
+              <aside>
+                <p class="tv-side-title">최근 올공TV</p>
+                <div id="tvSideList"></div>
+              </aside>
+            </div>
+            <div class="tv-related" id="tvRelatedBox">
+              <p class="tv-side-title">😊 함께 보면 좋은 영상</p>
+              <div id="tvRelated" class="tv-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 올공TV 영상 등록/수정 (관리자) -->
+      <div id="tvModal" class="modal">
+        <div class="modal-content">
+          <h2 id="tvModalTitle">📺 올공TV 영상 등록</h2>
+          <form onsubmit="saveTvVideo(event)">
+            <input type="hidden" id="tv_edit_id">
+            <div class="form-group">
+              <label>제목 *</label>
+              <input type="text" id="tv_title" required maxlength="150" placeholder="예: [직무인터뷰] 한국전력공사 신입사원 3인 인터뷰">
+            </div>
+            <div class="form-group">
+              <label>유튜브 영상 주소 *</label>
+              <input type="text" id="tv_url" required placeholder="예: https://www.youtube.com/watch?v=xxxxxxxxxxx 또는 https://youtu.be/xxxxxxxxxxx">
+              <small style="display:block; color:#868e96; margin-top:4px;">유튜브에서 '공유' → '복사'한 주소를 그대로 붙여 넣으면 됩니다.</small>
+            </div>
+            <div class="form-group">
+              <label>목록 이미지 (선택)</label>
+              <input type="file" id="tv_thumb_file" accept="image/*">
+              <small id="tv_thumb_note" style="display:block; color:#868e96; margin-top:4px;">올리지 않으면 유튜브 영상의 대표 이미지가 자동으로 쓰입니다. (가로형 16:9 권장)</small>
+            </div>
+            <div class="form-group">
+              <label>설명글</label>
+              <textarea id="tv_desc" rows="10" placeholder="영상 소개, 타임라인, 해시태그 등을 자유롭게 작성하세요." style="resize:vertical;"></textarea>
+            </div>
+            <button type="submit" class="btn-submit" id="tvSubmitBtn">등록</button>
+            <button type="button" class="btn-cancel" onclick="closeTvModal()">취소</button>
+          </form>
+        </div>
+      </div>
+      <script>
+        (function () {
+          var FS = 'https://firestore.googleapis.com/v1/projects/recruit-board/databases/(default)/documents';
+          var PAGE = 12;
+          var RULE_HELP = "\n\n[처음 한 번만] Firebase 콘솔 → Firestore Database → 규칙에 아래를 추가 후 게시해 주세요:\n\n"
+            + "match /tv_videos/{docId} {\n  allow read: if true;\n  allow write: if request.auth != null && (\n"
+            + "    request.auth.token.email == 'ilovetruman@gmail.com'\n"
+            + "    || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');\n}";
+          var videos = [], shown = PAGE, loaded = false, loadErr = '';
+
+          function esc(s) { var d = document.createElement('div'); d.textContent = (s == null ? '' : String(s)); return d.innerHTML.replace(/"/g, '&quot;'); }
+          function isAdm() {
+            try { return window.currentUserRole === 'admin' || (window.auth && window.auth.currentUser && window.auth.currentUser.email === 'ilovetruman@gmail.com'); }
+            catch (e) { return false; }
+          }
+          // 유튜브 주소 → 영상 ID (watch?v= / youtu.be / shorts / embed / live 모두 지원)
+          function ytId(url) {
+            var s = String(url || '').trim();
+            if (/^[\w-]{11}$/.test(s)) return s;
+            var m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/);
+            return m ? m[1] : '';
+          }
+          function thumbOf(v) { return v.thumbUrl || (v.youtubeId ? 'https://i.ytimg.com/vi/' + v.youtubeId + '/hqdefault.jpg' : './올공 CI.png'); }
+          function cardHtml(v) {
+            return '<a class="tv-card" href="#tv-' + esc(v.id) + '" onclick="openTvVideo(\'' + esc(v.id) + '\'); return false;">'
+              + '<div class="tv-thumb"><img loading="lazy" decoding="async" src="' + esc(thumbOf(v)) + '" alt=""><span class="tv-play"></span></div>'
+              + '<p class="tv-card-title">' + esc(v.title) + '</p></a>';
+          }
+          function hideOthers() {
+            var tb = document.getElementById('topAdBannerRow'); if (tb) tb.style.display = 'none';
+            document.querySelectorAll('.content-with-sidebar-wrapper').forEach(function (el) { el.classList.add('full-width-wrapper'); });
+            ['features', 'jobs', 'general-jobs', 'hibrain-jobs', 'edu-courses', 'chatroom-section',
+             'story-board-section', 'detail-section', 'story-detail-section', 'news-section', 'news-detail-section',
+             'contest-section', 'contest-detail-section', 'board-section', 'user-manage-section',
+             'edu-board-section', 'calendar-board-section', 'recruit-calendar', 'inst-intro-section', 'mall-section'].forEach(function (id) {
+              var el = document.getElementById(id); if (el) el.style.display = 'none';
+            });
+            document.getElementById('tv-section').style.display = 'block';
+          }
+          async function load(force) {
+            if (loaded && !force) return;
+            try {
+              var res = await fetch(FS + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'tv_videos' }], limit: 1000 } }) });
+              if (!res.ok) throw new Error(res.status === 403 ? 'rule' : 'HTTP ' + res.status);
+              var rows = await res.json(), arr = [];
+              (rows || []).forEach(function (r) {
+                if (!r.document) return;
+                var f = r.document.fields || {}, n = r.document.name;
+                var sv = function (k) { return f[k] && f[k].stringValue ? f[k].stringValue : ''; };
+                arr.push({ id: n.substring(n.lastIndexOf('/') + 1), title: sv('title'), youtubeUrl: sv('youtubeUrl'),
+                  youtubeId: sv('youtubeId') || ytId(sv('youtubeUrl')), thumbUrl: sv('thumbUrl'), description: sv('description'),
+                  ms: (f.createdAt && f.createdAt.timestampValue ? Date.parse(f.createdAt.timestampValue) : 0) || Date.parse(r.document.createTime) || 0 });
+              });
+              arr.sort(function (a, b) { return b.ms - a.ms; }); // 최근 등록 순
+              videos = arr; loaded = true; loadErr = '';
+            } catch (e) { loadErr = e.message === 'rule' ? 'rule' : 'net'; }
+          }
+          function renderList() {
+            var grid = document.getElementById('tvGrid'), empty = document.getElementById('tvEmpty'), more = document.getElementById('tvMoreBtn');
+            document.getElementById('tvAddBtn').style.display = isAdm() ? '' : 'none';
+            if (!videos.length) {
+              grid.innerHTML = '';
+              empty.style.display = 'block';
+              empty.textContent = loadErr === 'rule' ? (isAdm() ? '영상 게시판을 켜려면 Firebase 규칙 추가가 필요합니다. (영상 등록을 눌러 보면 안내가 나옵니다)' : '올공TV를 준비 중입니다.')
+                : loadErr ? '영상을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+                : (isAdm() ? '아직 등록된 영상이 없습니다. 오른쪽 위 \'+ 영상 등록\'으로 첫 영상을 올려 보세요.' : '곧 새로운 영상이 올라옵니다.');
+              more.style.display = 'none';
+              return;
+            }
+            empty.style.display = 'none';
+            grid.innerHTML = videos.slice(0, shown).map(cardHtml).join('');
+            more.style.display = videos.length > shown ? 'block' : 'none';
+          }
+          window.tvShowMore = function () { shown += PAGE; renderList(); };
+
+          window.showTvBoard = async function (skipHistory) {
+            hideOthers();
+            document.getElementById('tvDetailView').style.display = 'none';
+            document.getElementById('tvListView').style.display = 'block';
+            document.getElementById('tvPlayer').innerHTML = ''; // 재생 중인 영상 정지
+            if (!skipHistory) { try { history.pushState({ section: 'tv' }, '', '#tv'); } catch (e) { } }
+            window.scrollTo(0, 0);
+            if (!loaded) document.getElementById('tvGrid').innerHTML = '<div class="tv-empty" style="grid-column:1/-1;">불러오는 중...</div>';
+            await load();
+            renderList();
+          };
+          function play(v) {
+            var p = document.getElementById('tvPlayer');
+            if (!v.youtubeId) return;
+            p.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + esc(v.youtubeId) + '?autoplay=1&rel=0&playsinline=1"'
+              + ' title="' + esc(v.title) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+            p.onclick = null; p.style.cursor = 'default';
+          }
+          window.openTvVideo = async function (id, skipHistory) {
+            hideOthers();
+            await load();
+            var v = null; videos.forEach(function (x) { if (x.id === id) v = x; });
+            if (!v) { window.showTvBoard(true); return; }
+            window.__tvCurrentId = id;
+            document.getElementById('tvListView').style.display = 'none';
+            document.getElementById('tvDetailView').style.display = 'block';
+            var p = document.getElementById('tvPlayer');
+            // 처음엔 대표 이미지 + 재생 버튼 → 이용자가 누르면 영상 재생
+            p.innerHTML = '<img src="' + esc(thumbOf(v)) + '" alt=""><span class="tv-play"></span>';
+            p.style.cursor = 'pointer';
+            p.onclick = function () { play(v); };
+            document.getElementById('tvDTitle').textContent = v.title;
+            document.getElementById('tvDDate').textContent = v.ms ? new Date(v.ms).toLocaleDateString('ko-KR') : '';
+            document.getElementById('tvDDesc').textContent = v.description || '';
+            document.getElementById('tvAdminActions').style.display = isAdm() ? 'inline-flex' : 'none';
+            var others = videos.filter(function (x) { return x.id !== id; });
+            document.getElementById('tvSideList').innerHTML = others.slice(0, 5).map(function (x) {
+              return '<a class="tv-side-item" href="#tv-' + esc(x.id) + '" onclick="openTvVideo(\'' + esc(x.id) + '\'); return false;">'
+                + '<div class="tv-thumb"><img loading="lazy" src="' + esc(thumbOf(x)) + '" alt=""></div><p>' + esc(x.title) + '</p></a>';
+            }).join('') || '<p style="color:#adb5bd; font-size:.88rem;">다른 영상이 곧 올라옵니다.</p>';
+            var rel = others.slice(5, 9).length ? others.slice(5, 9) : others.slice(0, 4);
+            document.getElementById('tvRelated').innerHTML = rel.map(cardHtml).join('');
+            document.getElementById('tvRelatedBox').style.display = rel.length ? '' : 'none';
+            if (!skipHistory) { try { history.pushState({ section: 'tv-detail', tvId: id }, '', '#tv-' + id); } catch (e) { } }
+            window.scrollTo(0, 0);
+          };
+
+          // ── 관리자: 등록 / 수정 / 삭제 ──
+          window.openTvModal = function (editId) {
+            if (!isAdm()) { alert('관리자만 등록할 수 있습니다.'); return; }
+            var v = null; if (editId) videos.forEach(function (x) { if (x.id === editId) v = x; });
+            document.getElementById('tvModalTitle').textContent = v ? '📺 올공TV 영상 수정' : '📺 올공TV 영상 등록';
+            document.getElementById('tvSubmitBtn').textContent = v ? '수정' : '등록';
+            document.getElementById('tv_edit_id').value = v ? v.id : '';
+            document.getElementById('tv_title').value = v ? v.title : '';
+            document.getElementById('tv_url').value = v ? (v.youtubeUrl || ('https://youtu.be/' + v.youtubeId)) : '';
+            document.getElementById('tv_desc').value = v ? v.description : '';
+            document.getElementById('tv_thumb_file').value = '';
+            document.getElementById('tv_thumb_note').textContent = (v && v.thumbUrl) ? '※ 기존 이미지 있음 (새 파일을 올리면 교체)'
+              : '올리지 않으면 유튜브 영상의 대표 이미지가 자동으로 쓰입니다. (가로형 16:9 권장)';
+            document.getElementById('tvModal').style.display = 'block';
+          };
+          window.closeTvModal = function () { document.getElementById('tvModal').style.display = 'none'; };
+          window.saveTvVideo = async function (e) {
+            e.preventDefault();
+            if (!isAdm()) { alert('관리자 권한이 필요합니다.'); return; }
+            var editId = document.getElementById('tv_edit_id').value;
+            var title = document.getElementById('tv_title').value.trim();
+            var url = document.getElementById('tv_url').value.trim();
+            var id = ytId(url);
+            if (!title) { alert('제목을 입력해 주세요.'); return; }
+            if (!id) { alert('유튜브 영상 주소를 확인해 주세요.\n예) https://www.youtube.com/watch?v=xxxxxxxxxxx 또는 https://youtu.be/xxxxxxxxxxx'); return; }
+            var btn = document.getElementById('tvSubmitBtn'), label = btn.textContent;
+            btn.disabled = true; btn.textContent = '저장 중...';
+            try {
+              var old = null; if (editId) videos.forEach(function (x) { if (x.id === editId) old = x; });
+              var data = { title: title, youtubeUrl: url, youtubeId: id, description: document.getElementById('tv_desc').value.trim(),
+                thumbUrl: old ? (old.thumbUrl || '') : '', updatedAt: window.Timestamp.now() };
+              var f = document.getElementById('tv_thumb_file').files[0];
+              if (f) data.thumbUrl = await window.uploadFile(f, 'tv_thumbs');
+              var newId = editId;
+              if (editId) await window.updateDoc(window.doc(window.db, 'tv_videos', editId), data);
+              else { data.createdAt = window.Timestamp.now(); var ref = await window.addDoc(window.collection(window.db, 'tv_videos'), data); newId = ref && ref.id; }
+              window.closeTvModal();
+              await load(true);
+              alert(editId ? '✅ 수정되었습니다.' : '✅ 영상이 등록되었습니다.');
+              if (newId) window.openTvVideo(newId); else window.showTvBoard();
+            } catch (err) {
+              console.error('올공TV 저장 실패:', err);
+              alert('저장 실패: ' + (err && err.message ? err.message : err) + (/permission/i.test(String(err && err.message)) ? RULE_HELP : ''));
+            } finally { btn.disabled = false; btn.textContent = label; }
+          };
+          window.deleteTvVideo = async function (id) {
+            if (!isAdm() || !id) return;
+            if (!confirm('이 영상을 삭제할까요? 되돌릴 수 없습니다.')) return;
+            try {
+              await window.deleteDoc(window.doc(window.db, 'tv_videos', id));
+              await load(true);
+              alert('✅ 삭제되었습니다.');
+              window.showTvBoard();
+            } catch (err) { alert('삭제 실패: ' + (err && err.message ? err.message : err) + (/permission/i.test(String(err && err.message)) ? RULE_HELP : '')); }
+          };
+
+          // 다른 메뉴로 이동하면 올공TV 화면 숨김 + 재생 중인 영상 정지 (기존 함수는 감싸기만)
+          var WRAP = ['goHome', 'showBoard', 'showCalendarBoard', 'showEduBoard', 'showNewsBoard', 'showContestBoard',
+                      'showStoryBoard', 'showUserManagement', 'showInstIntroBoard', 'showMallBoard'];
+          function wrapAll() {
+            var remaining = 0;
+            WRAP.forEach(function (fn) {
+              var orig = window[fn];
+              if (typeof orig !== 'function') { remaining++; return; }
+              if (orig.__tvWrapped) return;
+              var w = function () {
+                var s = document.getElementById('tv-section'); if (s) s.style.display = 'none';
+                var p = document.getElementById('tvPlayer'); if (p) p.innerHTML = '';
+                return orig.apply(this, arguments);
+              };
+              w.__tvWrapped = true;
+              window[fn] = w;
+            });
+            return remaining;
+          }
+          var tries = 0;
+          (function tryWrap() { if (wrapAll() > 0 && tries++ < 40) setTimeout(tryWrap, 500); })();
         })();
       </script>
 
@@ -12666,6 +12987,13 @@ function initCarousel(carouselContainer) {
       } else if (hash === '#mall') {
         if (typeof window.showMallBoard === 'function') window.showMallBoard(true);
         history.replaceState({ section: 'mall' }, '', hash);
+      } else if (hash === '#tv') {
+        if (typeof window.showTvBoard === 'function') window.showTvBoard(true);
+        history.replaceState({ section: 'tv' }, '', hash);
+      } else if (hash.startsWith('#tv-')) {
+        var tvId = hash.slice(4);
+        if (typeof window.openTvVideo === 'function') window.openTvVideo(tvId, true);
+        history.replaceState({ section: 'tv-detail', tvId: tvId }, '', hash);
       } else {
         // 기본: 홈으로
         history.replaceState({ section: 'home' }, '', '#home');
@@ -12740,6 +13068,10 @@ function initCarousel(carouselContainer) {
       } else if (state.section === 'mall') {
         // 올공몰로 이동
         if (typeof window.showMallBoard === 'function') window.showMallBoard(true);
+      } else if (state.section === 'tv') {
+        if (typeof window.showTvBoard === 'function') window.showTvBoard(true);
+      } else if (state.section === 'tv-detail') {
+        if (typeof window.openTvVideo === 'function') window.openTvVideo(state.tvId, true);
       } else {
         // 기본: 홈으로
         window.goHome(true);
@@ -15502,6 +15834,15 @@ function initCarousel(carouselContainer) {
   }
   html.mobile-view #inst-intro-section .inst-intro-title { font-size: 1.25rem !important; }
   html.mobile-view #inst-intro-section .inst-intro-summary { font-size: .8rem !important; }
+  /* 올공TV (모바일): 목록 2열 → 영상 화면은 세로로 쌓기 */
+  html.mobile-view #tv-section .container { padding: 1.2rem 12px 2rem !important; }
+  html.mobile-view #tv-section .tv-title { font-size: 1.25rem; }
+  html.mobile-view #tv-section .tv-sub { display: block; margin: 4px 0 0; font-size: .8rem; }
+  html.mobile-view #tv-section .tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
+  html.mobile-view #tv-section .tv-card-title { font-size: .86rem; margin-top: 8px; }
+  html.mobile-view #tv-section .tv-detail { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  html.mobile-view #tv-section .tv-d-title { font-size: 1.08rem; }
+  html.mobile-view #tv-section .tv-related .tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.mobile-view #inst-intro-section .container { padding: 1rem 12px 2rem 12px !important; }
 
   /* ---------- 9. 실시간 채팅방: 3열 → 1열 ---------- */
